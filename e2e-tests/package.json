@@ -18,5 +18,13 @@
   },
   "devDependencies": {
     "@usebruno/cli": "^1.36.0"
+  },
+  "overrides": {
+    "@usebruno/js": {
+      "nanoid": "^3.3.18"
+    },
+    "postman-request": {
+      "qs": "^6.17.2"
+    }
   }
 }
