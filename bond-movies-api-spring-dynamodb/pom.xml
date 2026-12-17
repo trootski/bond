@@ -49,6 +49,11 @@
             <artifactId>dynamodb-enhanced</artifactId>
             <version>${aws.sdk.version}</version>
         </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>apache-client</artifactId>
+            <version>${aws.sdk.version}</version>
+        </dependency>
     </dependencies>
     <profiles>
         <profile>

@@ -21,8 +21,8 @@ Some of the derired traits of the system are;
 
 Command Application that monitors local markdown files for changes. The primary focus of this to test web frameworks and database implementations.
 
-  * Node.js (Port: 3001) + DynamoDB (Shared) (Port: 8000)
-  * Java (Port: 3002) + Spring Boot + Hibernate + DynamoDB (Shared) (Port: 8000)
+  * Node.js (Port: 3001) + DynamoDB (Port: 8000)
+  * Java (Port: 3002) + Spring Boot + DynamoDB via AWS Emulator (Port: 9297)
   * Java (Port: 3003) + Spring Boot + Hibernate + PostgreSQL (Port: 5432)
 
 ## Metadata API
@@ -76,7 +76,7 @@ COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-kafkajs,ui,watch
 | API | Profile | Description |
 |-----|---------|-------------|
 | Bond Movies | `bond-nodejs` | Node.js + DynamoDB (port 3001) |
-| | `bond-spring-dynamodb` | Spring + DynamoDB (port 3002) |
+| | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (port 3002) |
 | | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
 | Metadata | `metadata-nodejs` | Node.js + Redis (port 3004) |
 | | `metadata-spring` | Spring + Redis (port 3008) |
