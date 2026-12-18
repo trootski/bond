@@ -37,7 +37,9 @@ npm run test:metadata:spring   # Spring (port 3008)
 
 **Process Queue API:**
 ```bash
-npm run test:process-queue:kafkajs  # KafkaJS (port 3006)
+npm run test:process-queue:spring-sqs   # Spring + SQS (port 3011, default)
+npm run test:process-queue:kafkajs      # KafkaJS (port 3006)
+npm run test:process-queue:spring-camel # Spring + Camel + Kafka (port 3010)
 ```
 
 **All Tests:**
@@ -85,11 +87,14 @@ e2e-tests/
   process-queue-api/
     bruno.json              # Collection config
     environments/
+      spring-sqs.bru        # Spring SQS impl (port 3011, default)
       kafkajs.bru           # KafkaJS impl (port 3006)
+      spring-camel.bru      # Spring Camel impl (port 3010)
     enqueue-review/
-      1-enqueue-review-update.bru  # Enqueue a review update
-      2-enqueue-another-review.bru # Enqueue second review
-      3-enqueue-minimal-review.bru # Enqueue minimal review
+      1-enqueue-review-update.bru    # Enqueue a review update
+      2-enqueue-another-review.bru   # Enqueue second review
+      3-enqueue-minimal-review.bru   # Enqueue minimal review
+      4-verify-review-processed.bru  # Verify downstream enrichment & persistence
 ```
 
 ## Services Not Covered

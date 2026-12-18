@@ -135,6 +135,27 @@ services:
     ports:
       - "3010:3010"
 
+  review-updates-api-spring-sqs:
+    profiles: [queue-spring-sqs]
+    build:
+      context: .
+      dockerfile: process-queue-spring-sqs/Dockerfile
+    depends_on:
+      aws-emulator:
+        condition: service_healthy
+    environment:
+      BOND_ENV: docker
+      AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
+      AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_REGION: us-east-1
+      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL}
+      MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL}
+    ports:
+      - "3011:3011"
+    volumes:
+      - aws-emulator-data:/opt/aws-emulator:ro
+
   # =============================================================================
   # UI
   # =============================================================================

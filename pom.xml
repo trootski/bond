@@ -21,6 +21,7 @@
         <module>movie-metadata-api-spring</module>
         <module>process-queue-spring-redis</module>
         <module>process-queue-spring-camel-kafka</module>
+        <module>process-queue-spring-sqs</module>
     </modules>
 
     <properties>
