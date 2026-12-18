@@ -47,10 +47,13 @@ router.put('/v1/bond-movies/:title', putMovie);
 router.get('/v1/setup', setup);
 app.use(router.routes());
 
-app.listen(3001);
-
-// Hacky setup method...
-setTimeout(() => {
-  setup({ config, logger }, () => Promise.resolve(true));
-}, 1000);
+setup({ config, logger }, () => Promise.resolve(true))
+  .then(() => {
+    app.listen(3001);
+    logger.info({ msg: 'Listening on port 3001' });
+  })
+  .catch((err) => {
+    logger.error({ msg: 'Failed to initialize DynamoDB table', err });
+    process.exit(1);
+  });
 

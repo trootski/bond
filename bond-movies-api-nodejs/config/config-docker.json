@@ -1,5 +1,6 @@
 {
   "dynamodb": {
-    "dynamoDBEndpoint": "http://dynamodb:8000"
+    "dynamoDBEndpoint": "https://aws-emulator:9297",
+    "trustAllCertificates": true
   }
 }

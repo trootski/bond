@@ -11,11 +11,18 @@ services:
       context: ./bond-movies-api-nodejs
       dockerfile: ./Dockerfile
     depends_on:
-      - dynamodb
+      aws-emulator:
+        condition: service_healthy
     environment:
       BOND_ENV: docker
+      AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
+      AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_REGION: us-east-1
     ports:
       - "3001:3001"
+    volumes:
+      - aws-emulator-data:/opt/aws-emulator:ro
     working_dir: /opt/bond-movies-api
 
   bond-movies-api-spring-dynamodb:
@@ -178,15 +185,6 @@ services:
       timeout: 5s
       retries: 15
       start_period: 2s
-
-  dynamodb:
-    entrypoint: ["java", "-Djava.library.path=./DynamoDBLocal_lib", "-jar", "DynamoDBLocal.jar", "-sharedDb"]
-    image: amazon/dynamodb-local
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./storage/dynamodb-data:/data
-    working_dir: /home/dynamodblocal
 
   postgresql:
     command: ["postgres", "-c", "log_statement=all"]

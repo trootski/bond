@@ -3,11 +3,10 @@
     "dbCheckTimeout": 5000
   },
   "dynamodb": {
-    "accessKeyId": "fakeAccessKeyId",
     "apiVersion": "2012-08-10",
-    "secretAccessKey": "fakeSecretAccessKey",
-    "dynamoDBEndpoint": "http://localhost:8000",
-    "region": "eu-west-1",
-    "tableName": "BondMovies"
+    "dynamoDBEndpoint": "https://127.0.0.1:9297",
+    "region": "us-east-1",
+    "tableName": "BondMovies",
+    "trustAllCertificates": false
   }
 }
