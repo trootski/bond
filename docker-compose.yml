@@ -11,11 +11,18 @@ services:
       context: ./bond-movies-api-nodejs
       dockerfile: ./Dockerfile
     depends_on:
-      - dynamodb
+      aws-emulator:
+        condition: service_healthy
     environment:
       BOND_ENV: docker
+      AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
+      AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_REGION: us-east-1
     ports:
       - "3001:3001"
+    volumes:
+      - aws-emulator-data:/opt/aws-emulator:ro
     working_dir: /opt/bond-movies-api
 
   bond-movies-api-spring-dynamodb:
@@ -24,11 +31,18 @@ services:
       context: ./bond-movies-api-spring-dynamodb
       dockerfile: ./Dockerfile
     depends_on:
-      - dynamodb
+      aws-emulator:
+        condition: service_healthy
     environment:
       BOND_ENV: docker
+      AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
+      AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_REGION: us-east-1
     ports:
       - "3002:3002"
+    volumes:
+      - aws-emulator-data:/opt/aws-emulator:ro
     working_dir: /
 
   bond-movies-api-spring-postgresql:
@@ -154,14 +168,23 @@ services:
   # INFRASTRUCTURE (no profiles - started via depends_on)
   # =============================================================================
 
-  dynamodb:
-    entrypoint: ["java", "-Djava.library.path=./DynamoDBLocal_lib", "-jar", "DynamoDBLocal.jar", "-sharedDb"]
-    image: amazon/dynamodb-local
+  aws-emulator:
+    build:
+      context: ./aws-emulator
+      dockerfile: Dockerfile
+    command: ["-p", "9297", "-t", "off"]
+    mem_limit: 2g
+    memswap_limit: 2g
     ports:
-      - "8000:8000"
+      - "127.0.0.1:9297:9297"
     volumes:
-      - ./storage/dynamodb-data:/data
-    working_dir: /home/dynamodblocal
+      - aws-emulator-data:/home/emulator/.aws/emulator
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "--cacert", "/home/emulator/.aws/emulator/9297/ca.pem", "https://127.0.0.1:9297/__admin/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+      start_period: 2s
 
   postgresql:
     command: ["postgres", "-c", "log_statement=all"]
@@ -218,3 +241,6 @@ services:
       - "9092:9092"
     volumes:
       - ./storage/kafka/data:/var/lib/kafka/data
+
+volumes:
+  aws-emulator-data:
