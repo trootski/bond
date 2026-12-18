@@ -31,6 +31,7 @@ public class BondMovieApiClient {
                     .toBodilessEntity();
         } catch (Exception e) {
             log.error("Failed to persist bond movie '{}': {}", payload.getTitle(), e.getMessage(), e);
+            throw e;
         }
     }
 }
