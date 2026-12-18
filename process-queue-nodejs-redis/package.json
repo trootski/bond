@@ -13,28 +13,25 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@koa/cors": "^3.1.0",
-    "autocannon": "^5.0.1",
-    "aws-sdk": "^2.694.0",
+    "@koa/cors": "^5.0.0",
+    "autocannon": "^9.0.0",
     "fast-glob": "^3.2.2",
-    "glob-watcher": "^5.0.5",
     "kafkajs": "^1.12.0",
     "koa": "^2.12.0",
     "koa-bodyparser": "^4.3.0",
     "koa-router": "^9.0.1",
     "koa-static": "^5.0.0",
-    "nconf": "^0.10.0",
+    "nconf": "^0.13.0",
     "node-fetch": "^2.6.1",
     "pino": "^6.3.2",
-    "redis": "^3.1.1",
-    "showdown": "^1.9.1"
+    "redis": "^3.1.1"
   },
   "devDependencies": {
-    "nodemon": "^2.0.7"
+    "nodemon": "^3.1.14"
   },
   "overrides": {
-    "simple-update-notifier": {
-      "semver": "^7.8.6"
+    "nodemon": {
+      "minimatch": "^11.0.16"
     }
   }
 }
