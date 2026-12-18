@@ -1,0 +1,61 @@
+meta {
+  name: Verify Review Processed Downstream
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{bondMoviesApiUrl}}/v1/bond-movies/Skyfall
+  body: none
+  auth: none
+}
+
+script:pre-request {
+  const axios = require('axios');
+  const marker = bru.getVar("reviewMarker");
+  const bondMoviesApiUrl = bru.getEnvVar("bondMoviesApiUrl");
+  const url = `${bondMoviesApiUrl}/v1/bond-movies/Skyfall`;
+
+  const maxAttempts = 20;
+  const delayMs = 500;
+
+  for (let i = 0; i < maxAttempts; i++) {
+    try {
+      const resp = await axios.get(url);
+      if (resp.status === 200 && resp.data && typeof resp.data.review === 'string' && resp.data.review.includes(marker)) {
+        break;
+      }
+    } catch (e) {
+      // keep polling until processed
+    }
+    await new Promise(resolve => setTimeout(resolve, delayMs));
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.title: eq Skyfall
+  res.body.catalog_order: eq 23
+}
+
+tests {
+  test("should return 200 OK from Bond Movies API", function() {
+    expect(res.status).to.equal(200);
+  });
+
+  test("should persist the enqueued review update", function() {
+    const marker = bru.getVar("reviewMarker");
+    expect(res.body.title).to.equal("Skyfall");
+    expect(res.body.catalog_order).to.equal(23);
+    expect(res.body.review).to.include(marker);
+  });
+
+  test("should enrich the movie with metadata", function() {
+    expect(res.body.year).to.be.ok;
+    expect(res.body.synopsis).to.be.a('string').and.not.be.empty;
+    expect(res.body.poster).to.be.a('string').and.include('http');
+    expect(res.body.runtime).to.be.a('string').and.not.be.empty;
+    const imdbId = res.body.imdb_id || res.body.imdbid;
+    expect(imdbId).to.be.a('string').and.match(/^tt\d+$/);
+  });
+}

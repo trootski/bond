@@ -18,8 +18,13 @@ body:json {
   {
     "catalog_order": 23,
     "title": "Skyfall",
-    "review": "<h1>Skyfall Review</h1><p>An excellent Bond film featuring Daniel Craig.</p>"
+    "review": "<h1>Skyfall Review</h1><p>An excellent Bond film featuring Daniel Craig. [{{reviewMarker}}]</p>"
   }
+}
+
+script:pre-request {
+  const marker = `e2e-${Date.now()}`;
+  bru.setVar("reviewMarker", marker);
 }
 
 assert {

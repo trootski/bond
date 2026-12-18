@@ -1,0 +1,19 @@
+server:
+  port: 3011
+
+app:
+  bondMoviesApiUrl: ${BOND_MOVIES_API_URL:http://localhost:3001}
+  movieMetadataApiUrl: ${MOVIE_METADATA_API_URL:http://localhost:3004}
+  sqs:
+    queueName: ${SQS_QUEUE_NAME:BondMoviesToBeProcessed}
+    endpoint: ${AWS_SQS_ENDPOINT:https://127.0.0.1:9297}
+    region: ${AWS_REGION:us-east-1}
+    accessKey: ${AWS_ACCESS_KEY_ID:}
+    secretKey: ${AWS_SECRET_ACCESS_KEY:}
+    trustAllCertificates: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

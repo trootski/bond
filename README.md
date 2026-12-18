@@ -39,6 +39,7 @@ Queue API which processes updated Bond movie reviews.
  * Node.js (Port: 3006) + kafkajs + Kafka (Shared) (Port: 9092)
  * Node.js (Port: 3009) + Redis (Port: 6375)
  * Java (Port: 3010) + Spring Boot + Camel + Kafka (Shared) (Port: 9092)
+ * Java (Port: 3011) + Spring Boot + Spring Cloud AWS SQS via AWS Emulator (Shared) (Port: 9297)
 
 ## Watch Reviews
 
@@ -68,7 +69,7 @@ Edit `COMPOSE_PROFILES` in `.env` to choose which implementations to run:
 
 ```sh
 # .env
-COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-kafkajs,ui,watch
+COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
 ```
 
 ### Available Profiles
@@ -80,7 +81,8 @@ COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-kafkajs,ui,watch
 | | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
 | Metadata | `metadata-nodejs` | Node.js + Redis (port 3004) |
 | | `metadata-spring` | Spring + Redis (port 3008) |
-| Process Queue | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
+| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (port 3011, default) |
+| | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
 | | `queue-redis` | Node.js + Redis (port 3009) |
 | | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
 | UI | `ui` | Vanilla JS (port 3007) |
@@ -145,7 +147,7 @@ Name | Default | Description
 BOND_ENV | local | The current operating environment. `local` (default) and `docker` are supported.
 BOND_MOVIES_API_URL | http://bond-movies-api-nodejs:3001 | The internal docker URL for the bond movies api service
 MOVIE_METADATA_API_URL | http://movie-metadata-api-nodejs:3004 | The internal docker URL for the metadata service
-REVIEW_UPDATES_API_URL | http://review-updates-api-nodejs-kafkajs-kafka:3006 | The internal docker URL for the review updates service
+REVIEW_UPDATES_API_URL | http://review-updates-api-spring-sqs:3011 | The internal docker URL for the review updates service
 
 # Kafka
 
