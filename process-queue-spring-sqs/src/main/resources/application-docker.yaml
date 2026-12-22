@@ -1,0 +1,6 @@
+app:
+  bondMoviesApiUrl: ${BOND_MOVIES_API_URL:http://bond-movies-api-nodejs:3001}
+  movieMetadataApiUrl: ${MOVIE_METADATA_API_URL:http://movie-metadata-api-nodejs:3004}
+  sqs:
+    endpoint: ${AWS_SQS_ENDPOINT:https://aws-emulator:9297}
+    trustAllCertificates: true
