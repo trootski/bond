@@ -58,51 +58,69 @@ UI for the end user to consume the RESTful API
 ## Quick Start
 
 ```sh
-docker compose up
+make up
 ```
 
-This starts services based on `COMPOSE_PROFILES` in `.env`. Infrastructure (DynamoDB, Redis, Kafka, etc.) starts automatically via `depends_on`.
+Or run `docker compose up` directly for the default stack (`COMPOSE_PROFILES` in `.env`: `bond-nodejs`, `metadata-nodejs`, `queue-spring-sqs`, `ui`, `watch`). Infrastructure (AWS Emulator, Redis, Kafka, PostgreSQL) starts automatically via `depends_on`.
 
 ## Switching Implementations
 
-Edit `COMPOSE_PROFILES` in `.env` to choose which implementations to run:
+Use `make` to switch stacks or swap individual implementations. The `Makefile` derives both `COMPOSE_PROFILES` and the matching internal service URLs (`BOND_MOVIES_API_URL`, `MOVIE_METADATA_API_URL`, `REVIEW_UPDATES_API_URL`) from a single selection so profiles and URLs cannot drift out of sync.
+
+### Stack Presets
 
 ```sh
-# .env
-COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
+make up STACK=default            # bond-nodejs + metadata-nodejs + queue-spring-sqs
+make up STACK=nodejs             # bond-nodejs + metadata-nodejs + queue-kafkajs
+make up STACK=nodejs-redis       # bond-nodejs + metadata-nodejs + queue-redis
+make up STACK=spring             # bond-spring-dynamodb + metadata-spring + queue-spring-camel
+make up STACK=spring-sqs         # bond-spring-dynamodb + metadata-spring + queue-spring-sqs
+make up STACK=spring-postgresql  # bond-spring-postgresql + metadata-spring + queue-spring-camel
+```
+
+### Mixing Individual Components
+
+Override any component on its own (or on top of a `STACK` preset):
+
+```sh
+make up BOND=spring-postgresql
+make up QUEUE=redis
+make up BOND=spring-dynamodb METADATA=spring QUEUE=spring-sqs
+make up STACK=spring-postgresql PGADMIN=1
+```
+
+Inspect the rendered Compose configuration before starting:
+
+```sh
+make config STACK=spring
+```
+
+Stop containers across all profiles:
+
+```sh
+make down
 ```
 
 ### Available Profiles
 
-| API | Profile | Description |
-|-----|---------|-------------|
-| Bond Movies | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (port 3001) |
-| | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (port 3002) |
-| | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
-| Metadata | `metadata-nodejs` | Node.js + Redis (port 3004) |
-| | `metadata-spring` | Spring + Redis (port 3008) |
-| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (port 3011, default) |
-| | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
-| | `queue-redis` | Node.js + Redis (port 3009) |
-| | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
-| UI | `ui` | Vanilla JS (port 3007) |
-| Watch | `watch` | File watcher service |
-| Tools | `pgadmin` | PostgreSQL admin UI (port 5050) |
-
-### Example: Switch to Java Stack
-
-```sh
-# .env
-COMPOSE_PROFILES=bond-spring-dynamodb,metadata-spring,queue-spring-camel,ui,watch
-
-BOND_MOVIES_API_URL=http://bond-movies-api-spring-dynamodb:3002
-MOVIE_METADATA_API_URL=http://movie-metadata-api-spring:3008
-REVIEW_UPDATES_API_URL=http://review-updates-api-spring-camel-kafka:3010
-```
+| API | `Makefile` Option | Profile | Description |
+|-----|-------------------|---------|-------------|
+| Bond Movies | `BOND=nodejs` | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (port 3001) |
+| | `BOND=spring-dynamodb` | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (port 3002) |
+| | `BOND=spring-postgresql` | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
+| Metadata | `METADATA=nodejs` | `metadata-nodejs` | Node.js + Redis (port 3004) |
+| | `METADATA=spring` | `metadata-spring` | Spring + Redis (port 3008) |
+| Process Queue | `QUEUE=spring-sqs` | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (port 3011, default) |
+| | `QUEUE=kafkajs` | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
+| | `QUEUE=redis` | `queue-redis` | Node.js + Redis (port 3009) |
+| | `QUEUE=spring-camel` | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
+| UI | `UI=1` (default) | `ui` | Vanilla JS (port 3007) |
+| Watch | `WATCH=1` (default) | `watch` | File watcher service |
+| Tools | `PGADMIN=1` | `pgadmin` | PostgreSQL admin UI (port 5050) |
 
 Note: Spring services require Maven builds first:
 ```sh
-cd bond-movies-api-spring-dynamodb && ./mvnw package -DskipTests && cd ..
+mvn -q -B package -DskipTests -pl '!movie-metadata-api-spring'
 ```
 
 # E2E Testing
@@ -140,14 +158,14 @@ Tests are reusable across implementations - the same test suite validates that N
 
 # Environment Variables
 
-In the .env file there is the current configuration for the interconnection of the services. Changing the URLs here to point at other services will reconfigure dependent services. For example, change `REVIEW_UPDATES_API_URL` to test another queue implementation.
+`.env` sets `COMPOSE_PROFILES` (for direct `docker compose` usage) and `BOND_ENV`. Inter-service URLs are derived automatically by the `Makefile` from your selected stack/components, with defaults in `docker-compose.yml` matching the default `.env` profiles.
 
 Name | Default | Description
 --- | ---| ---
 BOND_ENV | local | The current operating environment. `local` (default) and `docker` are supported.
-BOND_MOVIES_API_URL | http://bond-movies-api-nodejs:3001 | The internal docker URL for the bond movies api service
-MOVIE_METADATA_API_URL | http://movie-metadata-api-nodejs:3004 | The internal docker URL for the metadata service
-REVIEW_UPDATES_API_URL | http://review-updates-api-spring-sqs:3011 | The internal docker URL for the review updates service
+BOND_MOVIES_API_URL | http://bond-movies-api-nodejs:3001 | Derived automatically from `BOND` (or `STACK`); internal Docker URL for the Bond Movies API service
+MOVIE_METADATA_API_URL | http://movie-metadata-api-nodejs:3004 | Derived automatically from `METADATA` (or `STACK`); internal Docker URL for the Metadata API service
+REVIEW_UPDATES_API_URL | http://review-updates-api-spring-sqs:3011 | Derived automatically from `QUEUE` (or `STACK`); internal Docker URL for the Process Queue API service
 
 # Kafka
 
