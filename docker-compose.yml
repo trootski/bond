@@ -1,8 +1,8 @@
 version: '3.8'
 
 x-queue-api-urls: &queue-api-urls
-  BOND_MOVIES_API_URL: http://bond-movies-api:8080
-  MOVIE_METADATA_API_URL: http://movie-metadata-api:8080
+  BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL:-http://bond-movies-api:8080}
+  MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL:-http://movie-metadata-api:8080}
 
 services:
   # =============================================================================
@@ -211,7 +211,7 @@ services:
       context: ./fe/vanilla
       dockerfile: Dockerfile
     environment:
-      BOND_MOVIES_API_URL: http://bond-movies-api:8080
+      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL:-http://bond-movies-api:8080}
     ports:
       - "3007:80"
 
@@ -226,7 +226,7 @@ services:
       dockerfile: Dockerfile
     environment:
       BOND_ENV: docker
-      REVIEW_UPDATES_API_URL: http://review-updates-api:8080
+      REVIEW_UPDATES_API_URL: ${REVIEW_UPDATES_API_URL:-http://review-updates-api:8080}
     volumes:
       - ./watch-reviews/storage:/opt/watch_reviews/storage
 
