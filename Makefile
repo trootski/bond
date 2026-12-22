@@ -21,15 +21,15 @@ else ifeq ($(STACK),nodejs-redis)
   QUEUE    ?= redis
 else ifeq ($(STACK),spring)
   BOND     ?= spring-dynamodb
-  METADATA ?= spring
+  METADATA ?= nodejs
   QUEUE    ?= spring-camel
 else ifeq ($(STACK),spring-sqs)
   BOND     ?= spring-dynamodb
-  METADATA ?= spring
+  METADATA ?= nodejs
   QUEUE    ?= spring-sqs
 else ifeq ($(STACK),spring-postgresql)
   BOND     ?= spring-postgresql
-  METADATA ?= spring
+  METADATA ?= nodejs
   QUEUE    ?= spring-camel
 else
   $(error Unknown STACK '$(STACK)'. Valid values: default, nodejs, nodejs-redis, spring, spring-sqs, spring-postgresql)
@@ -139,9 +139,9 @@ help:
 	@echo "  default           bond-nodejs + metadata-nodejs + queue-spring-sqs"
 	@echo "  nodejs            bond-nodejs + metadata-nodejs + queue-kafkajs"
 	@echo "  nodejs-redis      bond-nodejs + metadata-nodejs + queue-redis"
-	@echo "  spring            bond-spring-dynamodb + metadata-spring + queue-spring-camel"
-	@echo "  spring-sqs        bond-spring-dynamodb + metadata-spring + queue-spring-sqs"
-	@echo "  spring-postgresql bond-spring-postgresql + metadata-spring + queue-spring-camel"
+	@echo "  spring            bond-spring-dynamodb + metadata-nodejs + queue-spring-camel"
+	@echo "  spring-sqs        bond-spring-dynamodb + metadata-nodejs + queue-spring-sqs"
+	@echo "  spring-postgresql bond-spring-postgresql + metadata-nodejs + queue-spring-camel"
 	@echo ""
 	@echo "Component overrides:"
 	@echo "  BOND     = nodejs | spring-dynamodb | spring-postgresql"

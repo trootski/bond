@@ -73,9 +73,9 @@ Use `make` to switch stacks or swap individual implementations. The `Makefile` d
 make up STACK=default            # bond-nodejs + metadata-nodejs + queue-spring-sqs
 make up STACK=nodejs             # bond-nodejs + metadata-nodejs + queue-kafkajs
 make up STACK=nodejs-redis       # bond-nodejs + metadata-nodejs + queue-redis
-make up STACK=spring             # bond-spring-dynamodb + metadata-spring + queue-spring-camel
-make up STACK=spring-sqs         # bond-spring-dynamodb + metadata-spring + queue-spring-sqs
-make up STACK=spring-postgresql  # bond-spring-postgresql + metadata-spring + queue-spring-camel
+make up STACK=spring             # bond-spring-dynamodb + metadata-nodejs + queue-spring-camel
+make up STACK=spring-sqs         # bond-spring-dynamodb + metadata-nodejs + queue-spring-sqs
+make up STACK=spring-postgresql  # bond-spring-postgresql + metadata-nodejs + queue-spring-camel
 ```
 
 ### Mixing Individual Components
