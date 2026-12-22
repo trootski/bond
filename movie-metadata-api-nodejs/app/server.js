@@ -37,5 +37,6 @@ const router = new KoaRouter();
 router.get('/api/v1/movies/:title', getMovie);
 app.use(router.routes());
 
-app.listen(3004);
+const port = process.env.PORT || 3004;
+app.listen(port);
 

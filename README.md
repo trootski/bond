@@ -58,65 +58,51 @@ UI for the end user to consume the RESTful API
 ## Quick Start
 
 ```sh
-make up
+docker compose up
 ```
 
-Or run `docker compose up` directly for the default stack (`COMPOSE_PROFILES` in `.env`: `bond-nodejs`, `metadata-nodejs`, `queue-spring-sqs`, `ui`, `watch`). Infrastructure (AWS Emulator, Redis, Kafka, PostgreSQL) starts automatically via `depends_on`.
+This starts services based on `COMPOSE_PROFILES` in `.env`. Infrastructure (AWS Emulator, Redis, Kafka, PostgreSQL) starts automatically via `depends_on`.
 
 ## Switching Implementations
 
-Use `make` to switch stacks or swap individual implementations. The `Makefile` derives both `COMPOSE_PROFILES` and the matching internal service URLs (`BOND_MOVIES_API_URL`, `MOVIE_METADATA_API_URL`, `REVIEW_UPDATES_API_URL`) from a single selection so profiles and URLs cannot drift out of sync.
+Each architectural role exposes a fixed internal Docker seam (network alias + port `8080`), so consumers never need to change when you swap implementations:
 
-### Stack Presets
+| Role | Internal Seam URL |
+|------|-------------------|
+| Bond Movies API | `http://bond-movies-api:8080` |
+| Metadata API | `http://movie-metadata-api:8080` |
+| Process Queue API | `http://review-updates-api:8080` |
 
-```sh
-make up STACK=default            # bond-nodejs + metadata-nodejs + queue-spring-sqs
-make up STACK=nodejs             # bond-nodejs + metadata-nodejs + queue-kafkajs
-make up STACK=nodejs-redis       # bond-nodejs + metadata-nodejs + queue-redis
-make up STACK=spring             # bond-spring-dynamodb + metadata-nodejs + queue-spring-camel
-make up STACK=spring-sqs         # bond-spring-dynamodb + metadata-nodejs + queue-spring-sqs
-make up STACK=spring-postgresql  # bond-spring-postgresql + metadata-nodejs + queue-spring-camel
-```
-
-### Mixing Individual Components
-
-Override any component on its own (or on top of a `STACK` preset):
+To swap any implementation (or mix languages across roles), change only `COMPOSE_PROFILES` in `.env` — or pass `--profile` on the command line:
 
 ```sh
-make up BOND=spring-postgresql
-make up QUEUE=redis
-make up BOND=spring-dynamodb METADATA=spring QUEUE=spring-sqs
-make up STACK=spring-postgresql PGADMIN=1
+# .env
+COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
 ```
-
-Inspect the rendered Compose configuration before starting:
 
 ```sh
-make config STACK=spring
+# Example: Spring PostgreSQL Bond API + Node.js Metadata API + Redis Queue
+COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-redis,ui,watch docker compose up
 ```
 
-Stop containers across all profiles:
-
-```sh
-make down
-```
+To add a new implementation in any language (e.g. Go, Rust), configure it to listen on port `8080` inside Docker and give it the role's network alias (`bond-movies-api`, `movie-metadata-api`, or `review-updates-api`) plus a profile in `docker-compose.yml`.
 
 ### Available Profiles
 
-| API | `Makefile` Option | Profile | Description |
-|-----|-------------------|---------|-------------|
-| Bond Movies | `BOND=nodejs` | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (port 3001) |
-| | `BOND=spring-dynamodb` | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (port 3002) |
-| | `BOND=spring-postgresql` | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
-| Metadata | `METADATA=nodejs` | `metadata-nodejs` | Node.js + Redis (port 3004) |
-| | `METADATA=spring` | `metadata-spring` | Spring + Redis (port 3008) |
-| Process Queue | `QUEUE=spring-sqs` | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (port 3011, default) |
-| | `QUEUE=kafkajs` | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
-| | `QUEUE=redis` | `queue-redis` | Node.js + Redis (port 3009) |
-| | `QUEUE=spring-camel` | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
-| UI | `UI=1` (default) | `ui` | Vanilla JS (port 3007) |
-| Watch | `WATCH=1` (default) | `watch` | File watcher service |
-| Tools | `PGADMIN=1` | `pgadmin` | PostgreSQL admin UI (port 5050) |
+| API | Profile | Description |
+|-----|---------|-------------|
+| Bond Movies | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (host port 3001) |
+| | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (host port 3002) |
+| | `bond-spring-postgresql` | Spring + PostgreSQL (host port 3003) |
+| Metadata | `metadata-nodejs` | Node.js + Redis (host port 3004) |
+| | `metadata-spring` | Spring + Redis (host port 3008) |
+| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (host port 3011, default) |
+| | `queue-kafkajs` | Node.js + kafkajs (host port 3006) |
+| | `queue-redis` | Node.js + Redis (host port 3009) |
+| | `queue-spring-camel` | Spring + Camel + Kafka (host port 3010) |
+| UI | `ui` | Vanilla JS (host port 3007) |
+| Watch | `watch` | File watcher service |
+| Tools | `pgadmin` | PostgreSQL admin UI (host port 5050) |
 
 Note: Spring services require Maven builds first:
 ```sh
@@ -158,14 +144,14 @@ Tests are reusable across implementations - the same test suite validates that N
 
 # Environment Variables
 
-`.env` sets `COMPOSE_PROFILES` (for direct `docker compose` usage) and `BOND_ENV`. Inter-service URLs are derived automatically by the `Makefile` from your selected stack/components, with defaults in `docker-compose.yml` matching the default `.env` profiles.
+`.env` configures `COMPOSE_PROFILES` and `BOND_ENV`. Inter-service URLs are wired directly to the role network aliases in `docker-compose.yml` and do not need to be changed when swapping implementations.
 
 Name | Default | Description
 --- | ---| ---
 BOND_ENV | local | The current operating environment. `local` (default) and `docker` are supported.
-BOND_MOVIES_API_URL | http://bond-movies-api-nodejs:3001 | Derived automatically from `BOND` (or `STACK`); internal Docker URL for the Bond Movies API service
-MOVIE_METADATA_API_URL | http://movie-metadata-api-nodejs:3004 | Derived automatically from `METADATA` (or `STACK`); internal Docker URL for the Metadata API service
-REVIEW_UPDATES_API_URL | http://review-updates-api-spring-sqs:3011 | Derived automatically from `QUEUE` (or `STACK`); internal Docker URL for the Process Queue API service
+BOND_MOVIES_API_URL | http://bond-movies-api:8080 | Fixed internal Docker seam for whichever Bond Movies API profile is active
+MOVIE_METADATA_API_URL | http://movie-metadata-api:8080 | Fixed internal Docker seam for whichever Metadata API profile is active
+REVIEW_UPDATES_API_URL | http://review-updates-api:8080 | Fixed internal Docker seam for whichever Process Queue API profile is active
 
 # Kafka
 

@@ -61,10 +61,11 @@ const router = new KoaRouter();
 router.post('/v1/bond-movie-events/review-updates/enqueue', addMovieReviewUpdate);
 app.use(router.routes());
 
+const port = process.env.PORT || 3009;
 logger.info({
-  msg: 'Listening on 3009',
+  msg: `Listening on ${port}`,
   routes: router.stack.map(i => i.path)  });
-app.listen(3009);
+app.listen(port);
 
 
 // Hacky setup method...

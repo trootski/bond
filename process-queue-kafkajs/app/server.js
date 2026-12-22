@@ -56,9 +56,10 @@ const router = new KoaRouter();
 router.post('/v1/bond-movie-events/review-updates/enqueue', addMovieReviewUpdate);
 app.use(router.routes());
 
+const port = process.env.PORT || 3006;
 logger.info({
-  msg: 'Listening on 3006',
+  msg: `Listening on ${port}`,
   routes: router.stack.map(i => i.path)  });
-app.listen(3006);
+app.listen(port);
 
 
