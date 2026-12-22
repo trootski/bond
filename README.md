@@ -102,48 +102,54 @@ UI for the end user to consume the RESTful API
 docker compose up
 ```
 
-This starts services based on `COMPOSE_PROFILES` in `.env`. Infrastructure (DynamoDB, Redis, Kafka, etc.) starts automatically via `depends_on`.
+This starts services based on `COMPOSE_PROFILES` in `.env`. Infrastructure (AWS Emulator, Redis, Kafka, PostgreSQL) starts automatically via `depends_on`.
 
 ## Switching Implementations
 
-Edit `COMPOSE_PROFILES` in `.env` to choose which implementations to run:
+Each architectural role exposes a fixed internal Docker seam (network alias + port `8080`), so consumers never need to change when you swap implementations:
+
+| Role | Internal Seam URL |
+|------|-------------------|
+| Bond Movies API | `http://bond-movies-api:8080` |
+| Metadata API | `http://movie-metadata-api:8080` |
+| Process Queue API | `http://review-updates-api:8080` |
+
+To swap any implementation (or mix languages across roles), change only `COMPOSE_PROFILES` in `.env` — or pass `--profile` on the command line:
 
 ```sh
 # .env
 COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
 ```
 
+```sh
+# Example: Spring PostgreSQL Bond API + Node.js Metadata API + Redis Queue
+COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-redis,ui,watch docker compose up --remove-orphans
+```
+
+Always pass `--remove-orphans` (or run `docker compose --profile '*' down` first) when switching profiles on a running stack so the previous implementation's container does not remain attached to the same role alias.
+
+To add a new implementation in any language (e.g. Go, Rust), configure it to listen on port `8080` inside Docker and give it the role's network alias (`bond-movies-api`, `movie-metadata-api`, or `review-updates-api`) plus a profile in `docker-compose.yml`.
+
 ### Available Profiles
 
 | API | Profile | Description |
 |-----|---------|-------------|
-| Bond Movies | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (port 3001) |
-| | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (port 3002) |
-| | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
-| Metadata | `metadata-nodejs` | Node.js + Redis (port 3004) |
-| | `metadata-spring` | Spring + Redis (port 3008) |
-| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (port 3011, default) |
-| | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
-| | `queue-redis` | Node.js + Redis (port 3009) |
-| | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
-| UI | `ui` | Vanilla JS (port 3007) |
+| Bond Movies | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (host port 3001) |
+| | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (host port 3002) |
+| | `bond-spring-postgresql` | Spring + PostgreSQL (host port 3003) |
+| Metadata | `metadata-nodejs` | Node.js + Redis (host port 3004) |
+| | `metadata-spring` | Spring + Redis (host port 3008) |
+| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (host port 3011, default) |
+| | `queue-kafkajs` | Node.js + kafkajs (host port 3006) |
+| | `queue-redis` | Node.js + Redis (host port 3009) |
+| | `queue-spring-camel` | Spring + Camel + Kafka (host port 3010) |
+| UI | `ui` | Vanilla JS (host port 3007) |
 | Watch | `watch` | File watcher service |
-| Tools | `pgadmin` | PostgreSQL admin UI (port 5050) |
-
-### Example: Switch to Java Stack
-
-```sh
-# .env
-COMPOSE_PROFILES=bond-spring-dynamodb,metadata-spring,queue-spring-camel,ui,watch
-
-BOND_MOVIES_API_URL=http://bond-movies-api-spring-dynamodb:3002
-MOVIE_METADATA_API_URL=http://movie-metadata-api-spring:3008
-REVIEW_UPDATES_API_URL=http://review-updates-api-spring-camel-kafka:3010
-```
+| Tools | `pgadmin` | PostgreSQL admin UI (host port 5050) |
 
 Note: Spring services require Maven builds first:
 ```sh
-cd bond-movies-api-spring-dynamodb && ./mvnw package -DskipTests && cd ..
+mvn -q -B package -DskipTests -pl '!movie-metadata-api-spring'
 ```
 
 # E2E Testing
@@ -181,14 +187,14 @@ Tests are reusable across implementations - the same test suite validates that N
 
 # Environment Variables
 
-In the .env file there is the current configuration for the interconnection of the services. Changing the URLs here to point at other services will reconfigure dependent services. For example, change `REVIEW_UPDATES_API_URL` to test another queue implementation.
+`.env` configures `COMPOSE_PROFILES` and `BOND_ENV`. Inter-service URLs are wired directly to the role network aliases in `docker-compose.yml` and do not need to be changed when swapping implementations.
 
 Name | Default | Description
 --- | ---| ---
 BOND_ENV | local | The current operating environment. `local` (default) and `docker` are supported.
-BOND_MOVIES_API_URL | http://bond-movies-api-nodejs:3001 | The internal docker URL for the bond movies api service
-MOVIE_METADATA_API_URL | http://movie-metadata-api-nodejs:3004 | The internal docker URL for the metadata service
-REVIEW_UPDATES_API_URL | http://review-updates-api-spring-sqs:3011 | The internal docker URL for the review updates service
+BOND_MOVIES_API_URL | http://bond-movies-api:8080 | Fixed internal Docker seam for whichever Bond Movies API profile is active
+MOVIE_METADATA_API_URL | http://movie-metadata-api:8080 | Fixed internal Docker seam for whichever Metadata API profile is active
+REVIEW_UPDATES_API_URL | http://review-updates-api:8080 | Fixed internal Docker seam for whichever Process Queue API profile is active
 
 # Kafka
 

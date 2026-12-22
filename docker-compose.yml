@@ -1,5 +1,9 @@
 version: '3.8'
 
+x-queue-api-urls: &queue-api-urls
+  BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL:-http://bond-movies-api:8080}
+  MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL:-http://movie-metadata-api:8080}
+
 services:
   # =============================================================================
   # BOND MOVIES API
@@ -15,12 +19,17 @@ services:
         condition: service_healthy
     environment:
       BOND_ENV: docker
+      PORT: 8080
       AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
       AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
       AWS_EC2_METADATA_DISABLED: "true"
       AWS_REGION: us-east-1
+    networks:
+      default:
+        aliases:
+          - bond-movies-api
     ports:
-      - "3001:3001"
+      - "3001:8080"
     volumes:
       - aws-emulator-data:/opt/aws-emulator:ro
     working_dir: /opt/bond-movies-api
@@ -35,12 +44,17 @@ services:
         condition: service_healthy
     environment:
       BOND_ENV: docker
+      SERVER_PORT: 8080
       AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
       AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
       AWS_EC2_METADATA_DISABLED: "true"
       AWS_REGION: us-east-1
+    networks:
+      default:
+        aliases:
+          - bond-movies-api
     ports:
-      - "3002:3002"
+      - "3002:8080"
     volumes:
       - aws-emulator-data:/opt/aws-emulator:ro
     working_dir: /
@@ -54,8 +68,13 @@ services:
       - postgresql
     environment:
       BOND_ENV: docker
+      SERVER_PORT: 8080
+    networks:
+      default:
+        aliases:
+          - bond-movies-api
     ports:
-      - "3003:3003"
+      - "3003:8080"
     working_dir: /
 
   # =============================================================================
@@ -72,8 +91,13 @@ services:
     environment:
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
       BOND_ENV: docker
+      PORT: 8080
+    networks:
+      default:
+        aliases:
+          - movie-metadata-api
     ports:
-      - "3004:3004"
+      - "3004:8080"
 
   movie-metadata-api-spring:
     profiles: [metadata-spring]
@@ -84,8 +108,13 @@ services:
       - redis
     environment:
       BOND_ENV: docker
+      SERVER_PORT: 8080
+    networks:
+      default:
+        aliases:
+          - movie-metadata-api
     ports:
-      - "3008:3008"
+      - "3008:8080"
 
   # =============================================================================
   # PROCESS QUEUE API
@@ -99,12 +128,16 @@ services:
     depends_on:
       - kafka
     environment:
+      <<: *queue-api-urls
       ADV_HOST: kafka1
       BOND_ENV: docker
-      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL}
-      MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL}
+      PORT: 8080
+    networks:
+      default:
+        aliases:
+          - review-updates-api
     ports:
-      - "3006:3006"
+      - "3006:8080"
 
   review-updates-api-nodejs-redis:
     profiles: [queue-redis]
@@ -114,11 +147,15 @@ services:
     depends_on:
       - redis
     environment:
+      <<: *queue-api-urls
       BOND_ENV: docker
-      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL}
-      MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL}
+      PORT: 8080
+    networks:
+      default:
+        aliases:
+          - review-updates-api
     ports:
-      - "3009:3009"
+      - "3009:8080"
 
   review-updates-api-spring-camel-kafka:
     profiles: [queue-spring-camel]
@@ -128,12 +165,16 @@ services:
     depends_on:
       - kafka
     environment:
+      <<: *queue-api-urls
       ADV_HOST: kafka1
       BOND_ENV: docker
-      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL}
-      MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL}
+      SERVER_PORT: 8080
+    networks:
+      default:
+        aliases:
+          - review-updates-api
     ports:
-      - "3010:3010"
+      - "3010:8080"
 
   review-updates-api-spring-sqs:
     profiles: [queue-spring-sqs]
@@ -144,15 +185,19 @@ services:
       aws-emulator:
         condition: service_healthy
     environment:
+      <<: *queue-api-urls
       BOND_ENV: docker
+      SERVER_PORT: 8080
       AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
       AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
       AWS_EC2_METADATA_DISABLED: "true"
       AWS_REGION: us-east-1
-      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL}
-      MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL}
+    networks:
+      default:
+        aliases:
+          - review-updates-api
     ports:
-      - "3011:3011"
+      - "3011:8080"
     volumes:
       - aws-emulator-data:/opt/aws-emulator:ro
 
@@ -166,7 +211,7 @@ services:
       context: ./fe/vanilla
       dockerfile: Dockerfile
     environment:
-      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL:-http://bond-movies-api-nodejs:3001}
+      BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL:-http://bond-movies-api:8080}
     ports:
       - "3007:80"
 
@@ -181,7 +226,7 @@ services:
       dockerfile: Dockerfile
     environment:
       BOND_ENV: docker
-      REVIEW_UPDATES_API_URL: ${REVIEW_UPDATES_API_URL}
+      REVIEW_UPDATES_API_URL: ${REVIEW_UPDATES_API_URL:-http://review-updates-api:8080}
     volumes:
       - ./watch-reviews/storage:/opt/watch_reviews/storage
 
