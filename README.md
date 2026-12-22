@@ -82,8 +82,10 @@ COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
 
 ```sh
 # Example: Spring PostgreSQL Bond API + Node.js Metadata API + Redis Queue
-COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-redis,ui,watch docker compose up
+COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-redis,ui,watch docker compose up --remove-orphans
 ```
+
+Always pass `--remove-orphans` (or run `docker compose --profile '*' down` first) when switching profiles on a running stack so the previous implementation's container does not remain attached to the same role alias.
 
 To add a new implementation in any language (e.g. Go, Rust), configure it to listen on port `8080` inside Docker and give it the role's network alias (`bond-movies-api`, `movie-metadata-api`, or `review-updates-api`) plus a profile in `docker-compose.yml`.
 
