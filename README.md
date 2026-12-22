@@ -4,7 +4,48 @@ This project is intended to provide a playground for testing various components 
 
 The requirement for the application is to process updates to reviews, decorate them with metadata and render this to the user.
 
-![System layout for project](docs/images/system-layout.png)
+```mermaid
+flowchart TB
+    User([User])
+    ReviewAuthor([Review Author])
+
+    UI["UI<br/>Vanilla JS :3007"]
+
+    subgraph Ingestion["Review Ingestion"]
+        FS[("File System<br/>Markdown Reviews")]
+        Watch["Watch Reviews<br/>Node.js"]
+    end
+
+    subgraph Core["Core Services"]
+        BondAPI["Bond Movie API<br/>:3001, :3002, :3003"]
+        BondDB[("BondMovies DB<br/>DynamoDB / PostgreSQL")]
+        QueueAPI["Review Updates API<br/>:3006, :3009, :3010, :3011"]
+        Queue[("Queue<br/>SQS / Kafka / Redis")]
+        MetadataAPI["Metadata API<br/>:3004, :3008"]
+        Cache[("Cache<br/>Redis :6375")]
+    end
+
+    subgraph External["External APIs"]
+        OMDB["OMDb"]
+        TMDB["TMDb"]
+    end
+
+    User --> UI
+    UI -->|"GET /v1/bond-movies"| BondAPI
+    BondAPI --> BondDB
+
+    ReviewAuthor --> FS
+    FS -->|"fs: read review"| Watch
+    Watch -->|"POST /v1/bond-movie-events<br/>/review-updates/enqueue"| QueueAPI
+
+    QueueAPI <-->|"enqueue / consume"| Queue
+    QueueAPI -->|"GET /api/v1/movies/:title"| MetadataAPI
+    QueueAPI -->|"PUT /v1/bond-movies/:title"| BondAPI
+
+    MetadataAPI <--> Cache
+    MetadataAPI --> OMDB
+    MetadataAPI --> TMDB
+```
 
 This allows me to implement a simple version of a series of components and from there either a) test a new technolgy as part of a system b) learn about a new system.
 
