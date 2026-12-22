@@ -9,20 +9,20 @@ flowchart TB
     User([User])
     ReviewAuthor([Review Author])
 
-    UI["UI<br/>Vanilla JS :3007"]
+    UI["UI"]
 
     subgraph Ingestion["Review Ingestion"]
-        FS[("File System<br/>Markdown Reviews")]
-        Watch["Watch Reviews<br/>Node.js"]
+        FS[("File System")]
+        Watch["Watch Reviews"]
     end
 
     subgraph Core["Core Services"]
-        BondAPI["Bond Movie API<br/>:3001, :3002, :3003"]
-        BondDB[("BondMovies DB<br/>DynamoDB / PostgreSQL")]
-        QueueAPI["Review Updates API<br/>:3006, :3009, :3010, :3011"]
-        Queue[("Queue<br/>SQS / Kafka / Redis")]
-        MetadataAPI["Metadata API<br/>:3004, :3008"]
-        Cache[("Cache<br/>Redis :6375")]
+        BondAPI["Bond Movie API"]
+        BondDB[("BondMovies DB")]
+        QueueAPI["Review Updates API"]
+        Queue[("Queue")]
+        MetadataAPI["Metadata API"]
+        Cache[("Cache")]
     end
 
     subgraph External["External APIs"]
