@@ -4,7 +4,48 @@ This project is intended to provide a playground for testing various components 
 
 The requirement for the application is to process updates to reviews, decorate them with metadata and render this to the user.
 
-![System layout for project](docs/images/system-layout.png)
+```mermaid
+flowchart TB
+    User([User])
+    ReviewAuthor([Review Author])
+
+    UI["UI"]
+
+    subgraph Ingestion["Review Ingestion"]
+        FS[("File System")]
+        Watch["Watch Reviews"]
+    end
+
+    subgraph Core["Core Services"]
+        BondAPI["Bond Movie API"]
+        BondDB[("BondMovies DB")]
+        QueueAPI["Review Updates API"]
+        Queue[("Queue")]
+        MetadataAPI["Metadata API"]
+        Cache[("Cache")]
+    end
+
+    subgraph External["External APIs"]
+        OMDB["OMDb"]
+        TMDB["TMDb"]
+    end
+
+    User --> UI
+    UI -->|"GET /v1/bond-movies"| BondAPI
+    BondAPI --> BondDB
+
+    ReviewAuthor --> FS
+    FS -->|"fs: read review"| Watch
+    Watch -->|"POST /v1/bond-movie-events<br/>/review-updates/enqueue"| QueueAPI
+
+    QueueAPI <-->|"enqueue / consume"| Queue
+    QueueAPI -->|"GET /api/v1/movies/:title"| MetadataAPI
+    QueueAPI -->|"PUT /v1/bond-movies/:title"| BondAPI
+
+    MetadataAPI <--> Cache
+    MetadataAPI --> OMDB
+    MetadataAPI --> TMDB
+```
 
 This allows me to implement a simple version of a series of components and from there either a) test a new technolgy as part of a system b) learn about a new system.
 
