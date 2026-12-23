@@ -4,40 +4,30 @@ Metadata API which caches movie metadata taken from external APIs. This service 
 
 ## Overview
 
-This service fetches movie metadata from external providers and caches results in Redis to reduce API calls and improve response times. It supports two metadata providers:
+This service fetches movie metadata from external providers and caches results in process memory to reduce API calls and improve response times. It supports two metadata providers:
 
 * [The Movie Database (TMDB)](https://www.themoviedb.org) - Default provider
 * [The Open Movie Database (OMDB)](http://www.omdbapi.com)
 
-**Stack:** Node.js + Koa + Redis
+**Stack:** Node.js + Koa + lru-cache
 
 **Port:** 3004
 
 ## Architecture
 
 ```
-┌─────────────┐     ┌─────────────────────┐     ┌─────────┐
-│   Client    │────▶│  Movie Metadata API │────▶│  Redis  │
-└─────────────┘     │     (Port 3004)     │     │ (6375)  │
-                    └──────────┬──────────┘     └─────────┘
-                               │
-                    ┌──────────┴──────────┐
-                    ▼                     ▼
-              ┌──────────┐          ┌──────────┐
-              │   TMDB   │          │   OMDB   │
-              │   API    │          │   API    │
-              └──────────┘          └──────────┘
+Client ──▶ Movie Metadata API (port 3004, in-process LRU cache) ──▶ TMDB or OMDB
 ```
 
 ## Data Flow
 
 1. Client requests movie metadata via `GET /api/v1/movies/:title`
-2. Service checks Redis cache for existing data
+2. Service checks the in-process cache for existing data
 3. On cache hit: return cached data immediately
 4. On cache miss:
    - Fetch metadata from configured provider (TMDB or OMDB)
    - Normalize response to common format
-   - Cache result in Redis with TTL
+   - Cache result with TTL (lost when the service restarts)
    - Return metadata to client
 
 ## Setup
@@ -53,21 +43,21 @@ This service fetches movie metadata from external providers and caches results i
 From the parent directory (`bond/`):
 
 ```sh
-# Start the service and Redis dependency
+# Start the service
 docker-compose -f docker-compose.yml --env-file=.env up -d movie-metadata-api-nodejs
 
 # View logs
 docker-compose logs -f movie-metadata-api-nodejs
 
 # Stop the service
-docker-compose stop movie-metadata-api-nodejs redis
+docker-compose stop movie-metadata-api-nodejs
 ```
 
 Or use npm scripts from this directory:
 
 ```sh
 npm run start:docker  # Build and start with logs
-npm run clean         # Stop and remove Redis data
+npm run clean         # Stop the service
 ```
 
 ### Local Development
@@ -79,8 +69,6 @@ npm install
 # Start with auto-reload
 npm start
 ```
-
-Requires Redis running on `localhost:6375`.
 
 ## API
 
@@ -123,20 +111,17 @@ curl http://localhost:3004/api/v1/movies/casino-royale
 | File | Purpose |
 |------|---------|
 | `config/config.json` | Base configuration |
-| `config/config-docker.json` | Docker overrides (Redis hostname) |
 
 ### Options
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `app.cache_expiry_timeout` | 3000 | Cache TTL in milliseconds |
+| `app.cache_expiry_timeout` | 3000 | Cache TTL in seconds |
 | `app.movie_meta_store` | tmdb | Metadata provider: `tmdb` or `omdb` |
 | `omdb.key` | - | OMDB API key |
 | `tmdb.key` | - | TMDB API key |
 | `tmdb.base_url` | https://api.themoviedb.org/3 | TMDB API base URL |
 | `tmdb.poster_base_url` | http://image.tmdb.org/t/p/w185 | TMDB poster image base URL |
-| `redis.url` | localhost | Redis hostname |
-| `redis.port` | 6375 | Redis port |
 
 ### Switching Metadata Providers
 
@@ -154,7 +139,7 @@ Edit `config/config.json`:
 
 | Name | Default | Description |
 |------|---------|-------------|
-| BOND_ENV | local | Set to `docker` to load Docker config overrides |
+| PORT | 3004 | Port the service listens on |
 
 ## Response Format
 
@@ -172,11 +157,6 @@ Both OMDB and TMDB responses are normalized to a common format:
 
 ## Troubleshooting
 
-### Service won't start
-
-* Ensure Redis is running: `docker-compose up -d redis`
-* Check Redis connectivity: `docker exec -it bond-redis-1 redis-cli -p 6375 ping`
-
 ### API returns empty or error
 
 * Verify API keys are set in `config/config.json`
@@ -185,11 +165,5 @@ Both OMDB and TMDB responses are normalized to a common format:
 
 ### Cache not working
 
-* Verify Redis connection in logs (look for "Connected to Redis")
 * Check cache TTL setting (`app.cache_expiry_timeout`)
-* Inspect Redis directly: `docker exec -it bond-redis-1 redis-cli -p 6375 KEYS "*"`
-
-### Connection refused errors
-
-* In Docker: ensure `BOND_ENV=docker` is set so it uses hostname `redis` instead of `localhost`
-* Locally: ensure Redis is running on port 6375
+* Look for "Cache data received" in the logs on repeat requests

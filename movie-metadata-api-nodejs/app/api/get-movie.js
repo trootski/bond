@@ -1,42 +1,30 @@
+const { LRUCache } = require('lru-cache');
+
 const { getMovieMetadata: omdb } = require('../omdb');
-const { delAsync, getAsync, setAsync } = require('../redis/redis.js');
 const { getMovieMetadata: tmdb } = require('../tmdb');
+
+const MAX_CACHED_MOVIES = 500;
+const cache = new LRUCache({ max: MAX_CACHED_MOVIES });
 
 const getMovie = async (ctx, next) => {
   const { config, logger } = ctx;
-  const getAsyncCtx = getAsync({ config, logger });
-  const setAsyncCtx = setAsync({ config, logger });
-  const delAsyncCtx = delAsync({ config, logger });
   const movieTitle = ctx.params.title;
 
-  // Get the movie data
-  const getCacheJSON = async key => {
-    try {
-      const cachedDataStr = await getAsyncCtx(key);
-      logger.info({ msg: `Cached data: '${cachedDataStr}'` })
-      return JSON.parse(cachedDataStr);
-    } catch (e) {
-      logger.info({ msg: `Error parsing key ("${key}") cached value: '${cachedDataStr}'` })
-      await delAsyncCtx(key);
-      return null;
-    }
-  };
-  const cachedData = await getCacheJSON(movieTitle);
-  if (cachedData) {
-    logger.info({ msg: `Cache data receieved for ${movieTitle}.`, data: cachedData })
-    ctx.response.status = 200;
-    ctx.response.body = { ...cachedData, type: 'movie' };
+  let movieMetadata = cache.get(movieTitle);
+  if (movieMetadata) {
+    logger.info({ msg: `Cache data received for ${movieTitle}.`, data: movieMetadata });
   } else {
-    logger.info({ msg: (config.get('app:movie_meta_store') === 'tmdb' ? 'tmdb' : 'omdb') });
-    const getMovieMetadata = (config.get('app:movie_meta_store') === 'tmdb' ?
-      tmdb : omdb)({ config, logger });
-    const movieMetadata = await getMovieMetadata(movieTitle);
-    await setAsyncCtx(movieTitle, JSON.stringify(movieMetadata), 'EX', config.get('app:cache_expiry_timeout'));
-    ctx.response.status = 200;
-    ctx.response.body = { ...movieMetadata, type: 'movie' };
+    const store = config.get('app:movie_meta_store') === 'tmdb' ? 'tmdb' : 'omdb';
+    logger.info({ msg: store });
+    const getMovieMetadata = (store === 'tmdb' ? tmdb : omdb)({ config, logger });
+    movieMetadata = await getMovieMetadata(movieTitle);
+    cache.set(movieTitle, movieMetadata, {
+      ttl: config.get('app:cache_expiry_timeout') * 1000,
+    });
   }
+  ctx.response.status = 200;
+  ctx.response.body = { ...movieMetadata, type: 'movie' };
   await next();
 };
 
 module.exports = getMovie;
-

@@ -10,9 +10,6 @@ const {
   getMovie,
 } = require('./api/index.js');
 
-if (!!process.env.BOND_ENV && process.env.BOND_ENV === 'docker') {
-  config.file('docker', { file: `${process.cwd()}/config/config-docker.json` });
-}
 config.file(`${process.cwd()}/config/config.json`);
 
 logger.info({

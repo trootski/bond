@@ -21,9 +21,9 @@ This project is a playground for testing various components of a web application
 ### Port Allocation
 - Bond Movie API: 3001-3003 range
 - Metadata API: 3004, 3008
-- Process Queue API: 3006, 3009-3010 range
+- Process Queue API: 3006, 3010-3011 range
 - UI: 3007
-- Infrastructure: DynamoDB (8000), PostgreSQL (5432), Redis (6375), Kafka (9092)
+- Infrastructure: DynamoDB (8000), PostgreSQL (5432), Kafka (9092)
 
 ## Infrastructure Patterns
 
@@ -55,7 +55,7 @@ This project is a playground for testing various components of a web application
 ### Data Stores
 - DynamoDB for NoSQL document storage
 - PostgreSQL for relational data
-- Redis for caching
+- In-process caching (lru-cache, Caffeine)
 - Kafka (KRaft mode) for message queuing
 
 ## Development Philosophy
@@ -113,10 +113,9 @@ REVIEW_UPDATES_API_URL=http://review-updates-api-nodejs-kafkajs-kafka:3006
 | Bond Movies | `bond-nodejs` | Node.js + DynamoDB (port 3001) |
 | | `bond-spring-dynamodb` | Spring + DynamoDB (port 3002) |
 | | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
-| Metadata | `metadata-nodejs` | Node.js + Redis (port 3004) |
-| | `metadata-spring` | Spring + Redis (port 3008) |
+| Metadata | `metadata-nodejs` | Node.js + lru-cache (port 3004) |
+| | `metadata-spring` | Spring + Caffeine (port 3008) |
 | Process Queue | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
-| | `queue-redis` | Node.js + Redis (port 3009) |
 | | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
 | UI | `ui` | Vanilla JS (port 3007) |
 | Watch | `watch` | File watcher service |
@@ -137,7 +136,7 @@ REVIEW_UPDATES_API_URL=http://review-updates-api-nodejs-kafkajs-kafka:3006
 
 ### Metadata API
 - Caches metadata from external APIs (TMDB, OMDB)
-- Focus: testing cache infrastructure and caching libraries
+- Focus: testing caching libraries
 
 ### Review Updates API
 - Processes updated Bond movie reviews via message queue

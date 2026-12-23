@@ -2,6 +2,7 @@ package org.troot.moviemetadataapispring.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.troot.moviemetadataapispring.boundary.MovieMetadataResponse;
 import org.troot.moviemetadataapispring.boundary.TMDBMovieMetadataResponse;
@@ -18,6 +19,7 @@ public class MetadataService {
     @Value("${app.tmdb.poster_base_url}")
     private String posterBaseURL;
 
+    @Cacheable(cacheNames = "MovieMetadataCache", unless = "#result == null")
     public Optional<MovieMetadataResponse> getMovieMetadata(String title) {
         TMDBSearchResultsResponse tmdbSearchResultsResponse = tmdbService.search(title)
                 .orElseThrow(() -> new RuntimeException("Couldn't find the movie"));
