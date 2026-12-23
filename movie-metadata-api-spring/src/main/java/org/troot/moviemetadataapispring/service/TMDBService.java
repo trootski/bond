@@ -26,7 +26,7 @@ public class TMDBService {
     @Value("${app.tmdb.key}")
     private String api_key;
 
-    private String baseURL = "http://api.themoviedb.org/3";
+    private String baseURL = "https://api.themoviedb.org/3";
 
     public TMDBService() {
         tmdb = Feign.builder()
