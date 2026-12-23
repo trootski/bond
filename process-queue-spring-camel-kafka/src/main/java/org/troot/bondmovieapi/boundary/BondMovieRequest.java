@@ -1,10 +1,12 @@
 package org.troot.bondmovieapi.boundary;
 
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 public class BondMovieRequest {
 
+    @JsonAlias("order")
     private Integer catalogOrder;
     private String review;
     private String title;
