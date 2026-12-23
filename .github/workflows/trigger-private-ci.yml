@@ -1,0 +1,41 @@
+name: Trigger Private CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    # Never attempt to use secrets on fork pull requests
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Dispatch private companion CI workflow
+        env:
+          DISPATCH_TOKEN: ${{ secrets.PRIVATE_CI_DISPATCH_TOKEN }}
+          PRIVATE_CI_REPO: ${{ vars.PRIVATE_CI_REPO || 'trootski/bond-ci' }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          TARGET_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+        run: |
+          if [ -z "$DISPATCH_TOKEN" ]; then
+            echo "::notice::PRIVATE_CI_DISPATCH_TOKEN secret is not configured yet; skipping private CI dispatch."
+            exit 0
+          fi
+
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/${PRIVATE_CI_REPO}/dispatches" \
+            -d "$(jq -nc \
+              --arg sha "$TARGET_SHA" \
+              --arg ref "$TARGET_REF" \
+              --arg pr "$PR_NUMBER" \
+              --arg repo "${GITHUB_REPOSITORY}" \
+              '{event_type: "bond-ci", client_payload: {sha: $sha, ref: $ref, pr_number: $pr, repo: $repo}}')"
+
+          echo "Dispatched private CI for ${TARGET_SHA} (${TARGET_REF})."

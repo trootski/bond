@@ -12,9 +12,6 @@
     <artifactId>movie-metadata-api-spring</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <description>Movie metadata retrieval service</description>
-    <properties>
-        <java.version>1.8</java.version>
-    </properties>
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>

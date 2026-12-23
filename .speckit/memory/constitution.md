@@ -19,28 +19,29 @@ This project is a playground for testing various components of a web application
 - Each service exposes a single, well-defined responsibility
 
 ### Port Allocation
-- Bond Movie API: 3001-3003 range
-- Metadata API: 3004, 3008
-- Process Queue API: 3006, 3009-3010 range
-- UI: 3007
-- Infrastructure: DynamoDB (8000), PostgreSQL (5432), Redis (6375), Kafka (9092)
+- Internal Docker seam: every API implementation listens on port `8080` inside Docker behind its role's network alias (`bond-movies-api`, `movie-metadata-api`, `review-updates-api`)
+- Bond Movie API (host ports): 3001-3003 range
+- Metadata API (host ports): 3004, 3008
+- Process Queue API (host ports): 3006, 3009-3011 range
+- UI (host port): 3007
+- Infrastructure: AWS Emulator — DynamoDB & SQS (9297), PostgreSQL (5432), Redis (6375), Kafka (9092)
 
 ## Infrastructure Patterns
 
 ### Shared Infrastructure
-- DynamoDB instances are shared across Java and Node.js Bond Movie API implementations
-- Kafka is shared across all queue implementations
+- AWS Emulator (DynamoDB & SQS) is shared across Java and Node.js implementations
+- Kafka is shared across all Kafka queue implementations
+- Redis is shared across Metadata API and Redis queue implementations
 - This enables direct comparison of different technology implementations
 
 ### Environment Configuration
-- All service interconnection is configured via environment variables. The same API is designed to be interchanged on a particular port. The implementation and technology should be completely interchangeable underneath this API. The core APIs are listed below
-    - Bond Movies API - Main UI interface for retrieving movie data
-    - Movie Metadata - Interface for retrieving movie metadata
-    - Process Queue - Read, enrich, and persist movie reviews
-    - Watch Reviews - Pick up reviews written by authors and enqueue them to the system
-- It is possible to easily swap out one implementation of a REST interface for another
+- Each architectural role exposes a fixed internal Docker seam (network alias + port `8080`) wired in `docker-compose.yml`, so consumers never need URL changes when swapping implementations:
+    - Bond Movies API (`http://bond-movies-api:8080`) - Main UI interface for retrieving and storing movie data
+    - Movie Metadata (`http://movie-metadata-api:8080`) - Interface for retrieving and caching movie metadata
+    - Process Queue (`http://review-updates-api:8080`) - Read, enrich, and persist movie reviews
+    - Watch Reviews - Pick up reviews written by authors and enqueue them to `review-updates-api`
+- It is possible to easily swap out one implementation of a REST interface for another by changing only `COMPOSE_PROFILES` in `.env`
 - `BOND_ENV` controls operating environment (`local` or `docker`)
-- Changing API URLs in `.env` reconfigures dependent services for testing alternative implementations
 
 ### Containerisation
 - Docker is the primary deployment mechanism for local development
@@ -53,10 +54,10 @@ This project is a playground for testing various components of a web application
 - Java with Spring Boot for enterprise patterns and Hibernate ORM
 
 ### Data Stores
-- DynamoDB for NoSQL document storage
+- DynamoDB (via AWS Emulator) for NoSQL document storage
 - PostgreSQL for relational data
-- Redis for caching
-- Kafka (KRaft mode) for message queuing
+- Redis for caching and lightweight queuing
+- SQS (via AWS Emulator) and Kafka (KRaft mode) for message queuing
 
 ## Development Philosophy
 
@@ -92,35 +93,30 @@ docker compose down
 
 ### Switching Implementations
 
-Edit `COMPOSE_PROFILES` in `.env`:
+Edit `COMPOSE_PROFILES` in `.env` (or pass `COMPOSE_PROFILES=...` on the command line):
 
 ```sh
-COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-kafkajs,ui,watch
+COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
 ```
 
-Also update the corresponding API URLs for dependent services:
-
-```sh
-BOND_MOVIES_API_URL=http://bond-movies-api-nodejs:3001
-MOVIE_METADATA_API_URL=http://movie-metadata-api-nodejs:3004
-REVIEW_UPDATES_API_URL=http://review-updates-api-nodejs-kafkajs-kafka:3006
-```
+Inter-service URLs default to the fixed `:8080` role aliases (`http://bond-movies-api:8080`, `http://movie-metadata-api:8080`, `http://review-updates-api:8080`) in `docker-compose.yml` and do not need to be changed when swapping profiles. Always pass `--remove-orphans` (or run `docker compose --profile '*' down` first) when switching profiles on a running stack.
 
 ### Available Profiles
 
 | API | Profile | Description |
 |-----|---------|-------------|
-| Bond Movies | `bond-nodejs` | Node.js + DynamoDB (port 3001) |
-| | `bond-spring-dynamodb` | Spring + DynamoDB (port 3002) |
-| | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
-| Metadata | `metadata-nodejs` | Node.js + Redis (port 3004) |
-| | `metadata-spring` | Spring + Redis (port 3008) |
-| Process Queue | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
-| | `queue-redis` | Node.js + Redis (port 3009) |
-| | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
-| UI | `ui` | Vanilla JS (port 3007) |
+| Bond Movies | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (host port 3001) |
+| | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (host port 3002) |
+| | `bond-spring-postgresql` | Spring + PostgreSQL (host port 3003) |
+| Metadata | `metadata-nodejs` | Node.js + Redis (host port 3004) |
+| | `metadata-spring` | Spring + Redis (host port 3008) |
+| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (host port 3011, default) |
+| | `queue-kafkajs` | Node.js + kafkajs (host port 3006) |
+| | `queue-redis` | Node.js + Redis (host port 3009) |
+| | `queue-spring-camel` | Spring + Camel + Kafka (host port 3010) |
+| UI | `ui` | Vanilla JS (host port 3007) |
 | Watch | `watch` | File watcher service |
-| Tools | `pgadmin` | PostgreSQL admin UI (port 5050) |
+| Tools | `pgadmin` | PostgreSQL admin UI (host port 5050) |
 
 ### Benefits
 
@@ -141,7 +137,7 @@ REVIEW_UPDATES_API_URL=http://review-updates-api-nodejs-kafkajs-kafka:3006
 
 ### Review Updates API
 - Processes updated Bond movie reviews via message queue
-- Focus: testing queue implementations (kafkajs, Camel)
+- Focus: testing queue implementations (Spring Cloud AWS SQS, kafkajs, Redis, Camel + Kafka)
 
 ### Watch Reviews
 - File watcher for markdown review files
@@ -166,11 +162,10 @@ End-to-end API tests ensure all implementations conform to the same API contract
 
 ```
 e2e-tests/
-  package.json              # Bruno CLI dependency
-  bond-movies-api/          # Bond Movies API tests
-    bruno.json              # Collection config
-    environments/           # Environment configs per implementation
-    put-movie/              # PUT endpoint tests
+  package.json              # Bruno CLI dependency and test scripts
+  bond-movies-api/          # Bond Movies API tests (nodejs, spring-dynamodb, spring-postgresql)
+  movie-metadata-api/       # Metadata API tests (nodejs, spring)
+  process-queue-api/        # Process Queue API tests (spring-sqs, kafkajs, redis, spring-camel)
 ```
 
 ### Running Tests
