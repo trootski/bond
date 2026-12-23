@@ -83,19 +83,23 @@ cmd_check_nodejs() {
 
 cmd_e2e_bond_movies() {
   local profile="${1:-}"
+  local service=""
   local port=""
   local npm_script=""
 
   case "$profile" in
     bond-nodejs)
+      service="bond-movies-api-nodejs"
       port=3001
       npm_script="test:bond-movies:nodejs"
       ;;
     bond-spring-dynamodb)
+      service="bond-movies-api-spring-dynamodb"
       port=3002
       npm_script="test:bond-movies:spring-dynamodb"
       ;;
     bond-spring-postgresql)
+      service="bond-movies-api-spring-postgresql"
       port=3003
       npm_script="test:bond-movies:spring-postgresql"
       ;;
@@ -109,8 +113,8 @@ cmd_e2e_bond_movies() {
   trap cleanup_stack EXIT
   cleanup_stack
 
-  echo "==> Starting profile: ${profile}"
-  COMPOSE_PROFILES="$profile" docker compose up --build -d --remove-orphans
+  echo "==> Starting profile: ${profile} (${service})"
+  COMPOSE_PROFILES="$profile" docker compose up --build -d --remove-orphans "$service"
   wait_for_http "$profile" "http://localhost:${port}/v1/bond-movies" 60 2
 
   echo "==> Running Bruno suite: ${npm_script}"
@@ -123,8 +127,15 @@ cmd_e2e_default_stack() {
   cleanup_stack
 
   local profiles="bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch"
+  local services=(
+    bond-movies-api-nodejs
+    movie-metadata-api-nodejs
+    review-updates-api-spring-sqs
+    vanilla
+    watch-reviews
+  )
   echo "==> Starting default stack: ${profiles}"
-  COMPOSE_PROFILES="$profiles" docker compose up --build -d --remove-orphans
+  COMPOSE_PROFILES="$profiles" docker compose up --build -d --remove-orphans "${services[@]}"
 
   wait_for_http "bond-nodejs" "http://localhost:3001/v1/bond-movies" 60 2
   wait_for_http "metadata-nodejs" "http://localhost:3004/api/v1/movies/Skyfall" 60 2
