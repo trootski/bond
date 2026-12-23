@@ -17,7 +17,7 @@ public class EnrichMovieDetailsAggregationStrategy implements AggregationStrateg
         BondMovieMetadataResponse enrichBody = newExchange.getMessage().getBody(BondMovieMetadataResponse.class);
 
         createBondMoviePayload.setMovieType("movie");
-        createBondMoviePayload.setCatalogOrder(in.getOrder());
+        createBondMoviePayload.setCatalogOrder(in.getCatalogOrder());
         createBondMoviePayload.setReview(in.getReview());
         createBondMoviePayload.setTitle(in.getTitle());
         createBondMoviePayload.setImdbid(enrichBody.getImdbid());
