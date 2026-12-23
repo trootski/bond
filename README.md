@@ -72,12 +72,12 @@ Metadata API which caches metadata taken from an external API. The primary focus
  * Node.js (Port: 3004) + lru-cache (in-process)
  * Java (Port: 3008) + Spring Boot + Caffeine (in-process)
 
-## Process Queue API
+## Process Queue Workers
 
-Queue API which processes updated Bond movie reviews.
+Workers which read updated Bond movie reviews from a queue, add metadata and save them to the Bond Movies API. Each Kafka worker has its own topic and consumer group.
 
- * Node.js (Port: 3006) + kafkajs + Kafka (Shared) (Port: 9092)
- * Java (Port: 3010) + Spring Boot + Camel + Kafka (Shared) (Port: 9092)
+ * Node.js (worker only, no port) + kafkajs + Kafka (Shared) (Port: 9092)
+ * Java (worker only, no port) + Spring Boot + Camel + Kafka (Shared) (Port: 9092)
  * Java (worker only, no port) + Spring Boot + Spring Cloud AWS SQS via AWS Emulator (Shared) (Port: 9297)
 
 ## Watch Reviews
@@ -110,7 +110,6 @@ Each architectural role exposes a fixed internal Docker seam (network alias + po
 |------|-------------------|
 | Bond Movies API | `http://bond-movies-api:8080` |
 | Metadata API | `http://movie-metadata-api:8080` |
-| Process Queue API | `http://review-updates-api:8080` |
 
 To swap any implementation (or mix languages across roles), change only `COMPOSE_PROFILES`, either in `.env` or on the command line:
 
@@ -128,7 +127,7 @@ COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-kafkajs,ui,watch d
 
 Always pass `--remove-orphans` (or run `docker compose --profile '*' down` first) when switching profiles on a running stack so the previous implementation's container does not remain attached to the same role alias.
 
-To add a new implementation in any language (e.g. Go, Rust), configure it to listen on port `8080` inside Docker and give it the role's network alias (`bond-movies-api`, `movie-metadata-api`, or `review-updates-api`) plus a profile in `docker-compose.yml`.
+To add a new implementation in any language (e.g. Go, Rust), configure it to listen on port `8080` inside Docker and give it the role's network alias (`bond-movies-api` or `movie-metadata-api`) plus a profile in `docker-compose.yml`. A new queue worker needs no port or alias: add its profile, then add its broker and queue name under `queues` in `watch-reviews/config/config.json`.
 
 ### Available Profiles
 
@@ -140,8 +139,8 @@ To add a new implementation in any language (e.g. Go, Rust), configure it to lis
 | Metadata | `metadata-nodejs` | Node.js + lru-cache (host port 3004) |
 | | `metadata-spring` | Spring + Caffeine (host port 3008) |
 | Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (worker only, default) |
-| | `queue-kafkajs` | Node.js + kafkajs (host port 3006) |
-| | `queue-spring-camel` | Spring + Camel + Kafka (host port 3010) |
+| | `queue-kafkajs` | Node.js + kafkajs (worker only) |
+| | `queue-spring-camel` | Spring + Camel + Kafka (worker only) |
 | UI | `ui` | Vanilla JS (host port 3007) |
 | Watch | `watch` | File watcher service |
 | Tools | `pgadmin` | PostgreSQL admin UI (host port 5050) |

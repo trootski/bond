@@ -21,7 +21,7 @@ This project is a playground for testing various components of a web application
 ### Port Allocation
 - Bond Movie API: 3001-3003 range
 - Metadata API: 3004, 3008
-- Process Queue API: 3006, 3010-3011 range
+- Process Queue workers: no ports
 - UI: 3007
 - Infrastructure: DynamoDB (8000), PostgreSQL (5432), Kafka (9092)
 
@@ -114,8 +114,8 @@ MOVIE_METADATA_API_URL=http://movie-metadata-api-nodejs:3004
 | | `bond-spring-postgresql` | Spring + PostgreSQL (port 3003) |
 | Metadata | `metadata-nodejs` | Node.js + lru-cache (port 3004) |
 | | `metadata-spring` | Spring + Caffeine (port 3008) |
-| Process Queue | `queue-kafkajs` | Node.js + kafkajs (port 3006) |
-| | `queue-spring-camel` | Spring + Camel + Kafka (port 3010) |
+| Process Queue | `queue-kafkajs` | Node.js + kafkajs (worker only) |
+| | `queue-spring-camel` | Spring + Camel + Kafka (worker only) |
 | UI | `ui` | Vanilla JS (port 3007) |
 | Watch | `watch` | File watcher service |
 | Tools | `pgadmin` | PostgreSQL admin UI (port 5050) |

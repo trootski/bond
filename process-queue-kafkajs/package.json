@@ -2,21 +2,17 @@
   "name": "process_queue_kafkajs",
   "version": "0.1.0",
   "description": "Watch queue for updates to movie reviews which need to be merged with other metadata",
-  "main": "./app/setup.js",
+  "main": "./app/worker.js",
   "scripts": {
-    "clean": "docker-compose -f ../docker-compose.yml stop review-updates-api-nodejs-kafkajs-kafka kafka && rm -rf ../storage/kafka",
-    "start": "nodemon app/server.js",
-    "start:docker": "docker-compose -f ../docker-compose.yml --env-file=../.env up --remove-orphans --build -d review-updates-api-nodejs-kafkajs-kafka && docker-compose logs -f review-updates-api-nodejs-kafkajs-kafka",
+    "clean": "docker-compose -f ../docker-compose.yml stop review-updates-worker-nodejs-kafkajs-kafka kafka && rm -rf ../storage/kafka",
+    "start": "nodemon app/worker.js",
+    "start:docker": "docker-compose -f ../docker-compose.yml --env-file=../.env up --remove-orphans --build -d review-updates-worker-nodejs-kafkajs-kafka && docker-compose logs -f review-updates-worker-nodejs-kafkajs-kafka",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@koa/cors": "^5.0.0",
     "kafkajs": "^2.2.4",
-    "koa": "^2.16.0",
-    "koa-bodyparser": "^4.4.1",
-    "koa-router": "^13.1.0",
     "nconf": "^0.12.1",
     "pino": "^9.6.0"
   },

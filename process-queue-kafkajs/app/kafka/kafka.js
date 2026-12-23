@@ -1,4 +1,4 @@
-let admin, client, consumer, producer;
+let admin, client, consumer;
 
 const { Kafka, logLevel } = require('kafkajs');
 
@@ -32,13 +32,6 @@ const getConsumer = config => {
   return consumer;
 };
 
-const getProducer = config => {
-  if (producer) return producer;
-  const kafka = getClient(config);
-  producer = kafka.producer();
-  return producer;
-};
-
 const createTopic = async ({ config, logger }) => new Promise(async (rslv, rej) => {
   let isTopicAvailable;
   try {
@@ -66,5 +59,4 @@ module.exports = {
   createTopic,
   getAdmin,
   getConsumer,
-  getProducer,
 };

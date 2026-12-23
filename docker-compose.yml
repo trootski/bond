@@ -1,6 +1,6 @@
 version: '3.8'
 
-x-queue-api-urls: &queue-api-urls
+x-queue-worker-urls: &queue-worker-urls
   BOND_MOVIES_API_URL: ${BOND_MOVIES_API_URL:-http://bond-movies-api:8080}
   MOVIE_METADATA_API_URL: ${MOVIE_METADATA_API_URL:-http://movie-metadata-api:8080}
 
@@ -112,10 +112,10 @@ services:
       - "3008:8080"
 
   # =============================================================================
-  # PROCESS QUEUE API
+  # PROCESS QUEUE WORKERS
   # =============================================================================
 
-  review-updates-api-nodejs-kafkajs-kafka:
+  review-updates-worker-nodejs-kafkajs-kafka:
     profiles: [queue-kafkajs]
     build:
       context: ./process-queue-kafkajs
@@ -123,18 +123,9 @@ services:
     depends_on:
       - kafka
     environment:
-      <<: *queue-api-urls
-      ADV_HOST: kafka1
-      BOND_ENV: docker
-      PORT: 8080
-    networks:
-      default:
-        aliases:
-          - review-updates-api
-    ports:
-      - "3006:8080"
+      <<: *queue-worker-urls
 
-  review-updates-api-spring-camel-kafka:
+  review-updates-worker-spring-camel-kafka:
     profiles: [queue-spring-camel]
     build:
       context: .
@@ -142,16 +133,7 @@ services:
     depends_on:
       - kafka
     environment:
-      <<: *queue-api-urls
-      ADV_HOST: kafka1
-      BOND_ENV: docker
-      SERVER_PORT: 8080
-    networks:
-      default:
-        aliases:
-          - review-updates-api
-    ports:
-      - "3010:8080"
+      <<: *queue-worker-urls
 
   review-updates-worker-spring-sqs:
     profiles: [queue-spring-sqs]
@@ -162,7 +144,7 @@ services:
       aws-emulator:
         condition: service_healthy
     environment:
-      <<: *queue-api-urls
+      <<: *queue-worker-urls
       BOND_ENV: docker
       AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
       AWS_CONFIG_FILE: /opt/aws-emulator/9297/config

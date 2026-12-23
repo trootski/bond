@@ -1,4 +1,4 @@
-const { createTopic, getConsumer, getProducer } = require('../kafka/kafka.js');
+const { createTopic, getConsumer } = require('../kafka/kafka.js');
 const { getMovieMetadataDBData } = require('./movie-metadata.js');
 const { setBondMovieAPI } = require('./bond-movie-api.js');
 
@@ -19,68 +19,46 @@ const connectAndCreateTopic = async ({ config, logger }) => {
   } while (true);
 };
 
-const pushBondMovieUpdate = async ({ body, config, logger }) => {
-  const producer = getProducer(config);
+const parseReview = ({ logger, message }) => {
   try {
-    await producer.connect();
-    await producer.send({
-      topic: config.get('kafka:bond_topic'),
-      messages: [{
-        key: 'reviewData',
-        value: JSON.stringify(body),
-      }],
-    });
-    logger.info({ msg: `Sent message: ${JSON.stringify(body)}` });
-    return true;
+    const review = JSON.parse(message.value);
+    if (review?.title) return review;
+    logger.error({ type: 'CONSUMER_MESSAGE_NO_TITLE' });
   } catch (err) {
-    logger.error({ type: 'PUSH_MESSAGE_ERROR', err });
-    throw err;
-  } finally {
-    await producer.disconnect();
+    logger.error({ type: 'CONSUMER_MESSAGE_JSON', err });
   }
+  return null;
 };
 
 const startQueueListener = async ({ config, logger }) => {
-  try {
-    const consumer = getConsumer(config);
-    await consumer.connect();
-    await consumer.subscribe({
-      topic: config.get('kafka:bond_topic'),
-      fromBeginning: true,
-    });
-    await consumer.run({
-      eachMessage: async ({ topic, partition, message }) => {
-        const getMovieMetadataCtx = getMovieMetadataDBData({ config, logger });
-        const setBondMovieAPICtx = setBondMovieAPI({ config, logger });
-        const getMessageValue = () => {
-          try {
-            return JSON.parse(message.value)
-          } catch(err) {
-            logger.error({ type: 'CONSUMER_MESSAGE_JSON', err });
-            return null;
-          }
-        };
-        const messageValue = getMessageValue();
-        const movieMetadata = await getMovieMetadataCtx(messageValue.title);
+  const getMovieMetadata = getMovieMetadataDBData({ config, logger });
+  const setBondMovie = setBondMovieAPI({ config, logger });
+  const consumer = getConsumer(config);
 
-        const movieData = { ...messageValue, movie_type: 'movie', ...movieMetadata };
+  await consumer.connect();
+  await consumer.subscribe({
+    topic: config.get('kafka:bond_topic'),
+    fromBeginning: true,
+  });
+  await consumer.run({
+    // Errors thrown here make kafkajs retry the message instead of losing it.
+    eachMessage: async ({ heartbeat, message }) => {
+      const review = parseReview({ logger, message });
+      if (!review) return;
+      const movieMetadata = await getMovieMetadata(review.title, { heartbeat });
 
-        logger.info({ type: 'CONSUMER_RECEIVE', msg: `Setting bond movie '${movieData.title}'` });
-        try {
-          await setBondMovieAPICtx(movieData);
-        } catch (err) {
-          logger.error({ type: 'CONSUMER_PUT_MOVIE', err });
-        }
-      },
-    });
-  } catch (err) {
-    logger.error({ type: 'QUEUE_LISTENER_ERROR', err })
-  }
+      logger.info({ type: 'CONSUMER_RECEIVE', msg: `Setting bond movie '${review.title}'` });
+      try {
+        await setBondMovie({ ...review, movie_type: 'movie', ...movieMetadata });
+      } catch (err) {
+        logger.error({ type: 'CONSUMER_PUT_MOVIE', err });
+        throw err;
+      }
+    },
+  });
 };
-
 
 module.exports = {
   connectAndCreateTopic,
-  pushBondMovieUpdate,
   startQueueListener,
 };

@@ -8,5 +8,4 @@ RUN mvn -f process-queue-spring-camel-kafka/pom.xml package -DskipTests -q
 FROM amazoncorretto:17
 WORKDIR /opt/app
 COPY --from=build /build/process-queue-spring-camel-kafka/target/app.jar /opt/app/app.jar
-EXPOSE 3010
 ENTRYPOINT ["java", "-jar", "-Dspring.profiles.active=docker", "/opt/app/app.jar"]

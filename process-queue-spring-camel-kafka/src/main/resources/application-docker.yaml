@@ -1,8 +1,2 @@
 kafka:
   brokers: ${KAFKA_BROKERS:kafka1:19092}
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health
