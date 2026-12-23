@@ -42,10 +42,10 @@ const startQueueListener = async ({ config, logger }) => {
   });
   await consumer.run({
     // Errors thrown here make kafkajs retry the message instead of losing it.
-    eachMessage: async ({ message }) => {
+    eachMessage: async ({ heartbeat, message }) => {
       const review = parseReview({ logger, message });
       if (!review) return;
-      const movieMetadata = await getMovieMetadata(review.title);
+      const movieMetadata = await getMovieMetadata(review.title, { heartbeat });
 
       logger.info({ type: 'CONSUMER_RECEIVE', msg: `Setting bond movie '${review.title}'` });
       try {
