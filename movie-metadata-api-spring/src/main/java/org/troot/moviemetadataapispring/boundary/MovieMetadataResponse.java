@@ -11,5 +11,6 @@ public class MovieMetadataResponse {
     private String runtime;
     private String synopsis;
     private String title;
+    private String type = "movie";
     private String year;
 }

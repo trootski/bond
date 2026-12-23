@@ -22,7 +22,7 @@ flowchart TB
         QueueAPI["Review Updates API"]
         Queue[("Queue")]
         MetadataAPI["Metadata API"]
-        Cache[("Cache")]
+        Cache["In-process cache"]
     end
 
     subgraph External["External APIs"]
@@ -68,17 +68,16 @@ Command Application that monitors local markdown files for changes. The primary 
 
 ## Metadata API
 
-Metadata API which caches metadata taken from an external API. The primary focus of this service is to test cache infrastructure and caching libraries. There are two supported metadata stores; a) [The Movie Database](https://www.themoviedb.org) b) [The Open Movie Database](http://www.omdbapi.com).
+Metadata API which caches metadata taken from an external API. The primary focus of this service is to test caching libraries. There are two supported metadata stores; a) [The Movie Database](https://www.themoviedb.org) b) [The Open Movie Database](http://www.omdbapi.com).
 
- * Node.js (Port: 3004) + node redis + Redis (Port: 6375)
- * Java (Port: 3008) + Spring Boot + Redis (Port: 6375)
+ * Node.js (Port: 3004) + lru-cache (in-process)
+ * Java (Port: 3008) + Spring Boot + Caffeine (in-process)
 
 ## Process Queue API
 
 Queue API which processes updated Bond movie reviews.
 
  * Node.js (Port: 3006) + kafkajs + Kafka (Shared) (Port: 9092)
- * Node.js (Port: 3009) + Redis (Port: 6375)
  * Java (Port: 3010) + Spring Boot + Camel + Kafka (Shared) (Port: 9092)
  * Java (Port: 3011) + Spring Boot + Spring Cloud AWS SQS via AWS Emulator (Shared) (Port: 9297)
 
@@ -102,7 +101,7 @@ UI for the end user to consume the RESTful API
 docker compose up
 ```
 
-This starts services based on `COMPOSE_PROFILES` in `.env`. Infrastructure (AWS Emulator, Redis, Kafka, PostgreSQL) starts automatically via `depends_on`.
+This starts services based on `COMPOSE_PROFILES` in `.env`. Infrastructure (AWS Emulator, Kafka, PostgreSQL) starts automatically via `depends_on`.
 
 ## Switching Implementations
 
@@ -122,8 +121,8 @@ COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
 ```
 
 ```sh
-# Example: Spring PostgreSQL Bond API + Node.js Metadata API + Redis Queue
-COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-redis,ui,watch docker compose up --remove-orphans
+# Example: Spring PostgreSQL Bond API + Node.js Metadata API + kafkajs Queue
+COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-kafkajs,ui,watch docker compose up --remove-orphans
 ```
 
 Always pass `--remove-orphans` (or run `docker compose --profile '*' down` first) when switching profiles on a running stack so the previous implementation's container does not remain attached to the same role alias.
@@ -137,11 +136,10 @@ To add a new implementation in any language (e.g. Go, Rust), configure it to lis
 | Bond Movies | `bond-nodejs` | Node.js + DynamoDB via AWS Emulator (host port 3001) |
 | | `bond-spring-dynamodb` | Spring + DynamoDB via AWS Emulator (host port 3002) |
 | | `bond-spring-postgresql` | Spring + PostgreSQL (host port 3003) |
-| Metadata | `metadata-nodejs` | Node.js + Redis (host port 3004) |
-| | `metadata-spring` | Spring + Redis (host port 3008) |
+| Metadata | `metadata-nodejs` | Node.js + lru-cache (host port 3004) |
+| | `metadata-spring` | Spring + Caffeine (host port 3008) |
 | Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (host port 3011, default) |
 | | `queue-kafkajs` | Node.js + kafkajs (host port 3006) |
-| | `queue-redis` | Node.js + Redis (host port 3009) |
 | | `queue-spring-camel` | Spring + Camel + Kafka (host port 3010) |
 | UI | `ui` | Vanilla JS (host port 3007) |
 | Watch | `watch` | File watcher service |
@@ -149,7 +147,7 @@ To add a new implementation in any language (e.g. Go, Rust), configure it to lis
 
 Note: Spring services require Maven builds first:
 ```sh
-mvn -q -B package -DskipTests -pl '!movie-metadata-api-spring'
+mvn -q -B package -DskipTests
 ```
 
 # E2E Testing

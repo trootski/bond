@@ -19,7 +19,6 @@
         <module>bond-movies-api-spring-dynamodb</module>
         <module>bond-movies-api-spring-postgresql</module>
         <module>movie-metadata-api-spring</module>
-        <module>process-queue-spring-redis</module>
         <module>process-queue-spring-camel-kafka</module>
         <module>process-queue-spring-sqs</module>
     </modules>

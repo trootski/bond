@@ -86,11 +86,8 @@ services:
     build:
       context: ./movie-metadata-api-nodejs/
       dockerfile: Dockerfile
-    depends_on:
-      - redis
     environment:
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
-      BOND_ENV: docker
       PORT: 8080
     networks:
       default:
@@ -104,8 +101,6 @@ services:
     build:
       context: ./movie-metadata-api-spring/
       dockerfile: Dockerfile
-    depends_on:
-      - redis
     environment:
       BOND_ENV: docker
       SERVER_PORT: 8080
@@ -138,24 +133,6 @@ services:
           - review-updates-api
     ports:
       - "3006:8080"
-
-  review-updates-api-nodejs-redis:
-    profiles: [queue-redis]
-    build:
-      context: ./process-queue-nodejs-redis
-      dockerfile: Dockerfile
-    depends_on:
-      - redis
-    environment:
-      <<: *queue-api-urls
-      BOND_ENV: docker
-      PORT: 8080
-    networks:
-      default:
-        aliases:
-          - review-updates-api
-    ports:
-      - "3009:8080"
 
   review-updates-api-spring-camel-kafka:
     profiles: [queue-spring-camel]
@@ -277,13 +254,6 @@ services:
     ports:
       - "${PGADMIN_PORT:-5050}:80"
     restart: unless-stopped
-
-  redis:
-    build:
-      context: ./redis
-      dockerfile: Dockerfile
-    ports:
-      - "6375:6375"
 
   kafka:
     container_name: kafka1
