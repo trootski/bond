@@ -103,7 +103,6 @@ Also update the corresponding API URLs for dependent services:
 ```sh
 BOND_MOVIES_API_URL=http://bond-movies-api-nodejs:3001
 MOVIE_METADATA_API_URL=http://movie-metadata-api-nodejs:3004
-REVIEW_UPDATES_API_URL=http://review-updates-api-nodejs-kafkajs-kafka:3006
 ```
 
 ### Available Profiles

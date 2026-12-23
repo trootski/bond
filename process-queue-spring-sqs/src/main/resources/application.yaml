@@ -1,5 +1,6 @@
-server:
-  port: 3011
+spring:
+  main:
+    web-application-type: none
 
 app:
   bondMoviesApiUrl: ${BOND_MOVIES_API_URL:http://localhost:3001}
@@ -11,9 +12,3 @@ app:
     accessKey: ${AWS_ACCESS_KEY_ID:}
     secretKey: ${AWS_SECRET_ACCESS_KEY:}
     trustAllCertificates: false
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health

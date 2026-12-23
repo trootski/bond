@@ -46,7 +46,7 @@ const startQueueListener = async ({ config, logger }) => {
     await consumer.connect();
     await consumer.subscribe({
       topic: config.get('kafka:bond_topic'),
-      // fromBeginning: true,
+      fromBeginning: true,
     });
     await consumer.run({
       eachMessage: async ({ topic, partition, message }) => {

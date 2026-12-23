@@ -1,5 +1,6 @@
 package org.troot.bondmovieapi.boundary;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.*;
 
 public class BondMovieReq {
@@ -22,6 +23,7 @@ public class BondMovieReq {
     }
 
     @Size(max = 60)
+    @JsonAlias("imdb_id")
     private String imdbid;
     public String getImdbid() {
         return imdbid;

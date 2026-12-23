@@ -1,5 +1,7 @@
 package org.troot.BondSpring.boundary;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 public class BondMovieRequest {
 
   private String title;
@@ -26,6 +28,7 @@ public class BondMovieRequest {
     this.review = review;
   }
 
+  @JsonAlias("imdb_id")
   private String imdbid;
   public String getImdbid() {
     return imdbid;

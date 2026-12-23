@@ -40,7 +40,7 @@ public class BondMovieRouteBuilder extends RouteBuilder {
     private String movieMetadataApiUrl;
 
     public static final String QUEUE_BOND_MOVIE_ROUTE = "direct://queueBondMovieRoute";
-    public static final String QUEUE_BOND_MOVIE_LISTENER = "kafka://%s?brokers=%s&groupId=%s&partitionAssignor=%s";
+    public static final String QUEUE_BOND_MOVIE_LISTENER = "kafka://%s?brokers=%s&groupId=%s&partitionAssignor=%s&autoOffsetReset=earliest";
 
     public static final String PERSIST_AGGREGATE_MOVIE_DETAIL_ROUTE = "direct://persistAggregatedMovieDetails";
     public static final String GET_MOVIE_DETAILS_ROUTE = "direct://getMovieDetails";

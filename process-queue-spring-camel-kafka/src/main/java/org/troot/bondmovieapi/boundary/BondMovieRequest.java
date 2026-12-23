@@ -1,17 +1,22 @@
 package org.troot.bondmovieapi.boundary;
 
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 public class BondMovieRequest {
 
-    private Integer order;
+    @JsonAlias("order")
+    private Integer catalogOrder;
     private String review;
     private String title;
 
-    public Integer getOrder() {
-        return order;
+    @JsonProperty("catalog_order")
+    public Integer getCatalogOrder() {
+        return catalogOrder;
     }
-    public void setOrder(Integer order) {
-        this.order = order;
+    public void setCatalogOrder(Integer catalogOrder) {
+        this.catalogOrder = catalogOrder;
     }
 
     public String getReview() {
@@ -30,6 +35,6 @@ public class BondMovieRequest {
 
     @Override
     public String toString() {
-        return "Order: " + this.order + ", Review: " + this.review + ", Title: " + this.title;
+        return "Catalog order: " + this.catalogOrder + ", Review: " + this.review + ", Title: " + this.title;
     }
 }

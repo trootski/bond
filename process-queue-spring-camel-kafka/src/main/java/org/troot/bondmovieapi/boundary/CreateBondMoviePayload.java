@@ -35,6 +35,7 @@ public class CreateBondMoviePayload {
         this.title = title;
     }
 
+    @JsonProperty("imdb_id")
     public String getImdbid() {
         return imdbid;
     }
