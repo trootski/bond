@@ -11,11 +11,11 @@
   "queues": {
     "queue-kafkajs": {
       "broker": "kafka",
-      "name": "BondMoviesToBeProcessed"
+      "name": "BondMoviesToBeProcessed.kafkajs"
     },
     "queue-spring-camel": {
       "broker": "kafka",
-      "name": "BondMoviesToBeProcessed"
+      "name": "BondMoviesToBeProcessed.camel"
     },
     "queue-spring-sqs": {
       "broker": "sqs",

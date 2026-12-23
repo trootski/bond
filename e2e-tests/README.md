@@ -40,8 +40,8 @@ npm run test:metadata:spring   # Spring (port 3008)
 These publish a review through the producer in the running `watch-reviews` container, then check that it was enriched and saved. They need the `watch` and `bond-nodejs` profiles, a metadata profile and the matching queue profile.
 ```bash
 npm run test:process-queue:spring-sqs   # Spring + SQS (default)
-npm run test:process-queue:kafkajs      # KafkaJS (port 3006)
-npm run test:process-queue:spring-camel # Spring + Camel + Kafka (port 3010)
+npm run test:process-queue:kafkajs      # KafkaJS
+npm run test:process-queue:spring-camel # Spring + Camel + Kafka
 ```
 
 **All Tests:**

@@ -1,9 +1,10 @@
 const getMovieMetadataDBData = ({ config, logger }) => async title => {
-  const metadataResponse = await fetch(`${config.get('app:movie_metadata_api_url')}/api/v1/movies/${title}`);
   try {
-    return metadataJSON = await metadataResponse.json();
+    const response = await fetch(`${config.get('app:movie_metadata_api_url')}/api/v1/movies/${encodeURIComponent(title)}`);
+    if (!response.ok) throw new Error(`Metadata API returned ${response.status}`);
+    return await response.json();
   } catch (err) {
-    logger.err({ type: 'CONSUMER_MOVIE_METADATA_RESP', err });
+    logger.error({ type: 'CONSUMER_MOVIE_METADATA_RESP', title, err });
     return null;
   }
 };
