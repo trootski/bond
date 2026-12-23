@@ -153,7 +153,7 @@ services:
     ports:
       - "3010:8080"
 
-  review-updates-api-spring-sqs:
+  review-updates-worker-spring-sqs:
     profiles: [queue-spring-sqs]
     build:
       context: .
@@ -164,17 +164,10 @@ services:
     environment:
       <<: *queue-api-urls
       BOND_ENV: docker
-      SERVER_PORT: 8080
       AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
       AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
       AWS_EC2_METADATA_DISABLED: "true"
       AWS_REGION: us-east-1
-    networks:
-      default:
-        aliases:
-          - review-updates-api
-    ports:
-      - "3011:8080"
     volumes:
       - aws-emulator-data:/opt/aws-emulator:ro
 
@@ -201,10 +194,20 @@ services:
     build:
       context: ./watch-reviews
       dockerfile: Dockerfile
+    depends_on:
+      aws-emulator:
+        condition: service_healthy
+      kafka:
+        condition: service_started
     environment:
-      BOND_ENV: docker
-      REVIEW_UPDATES_API_URL: ${REVIEW_UPDATES_API_URL:-http://review-updates-api:8080}
+      COMPOSE_PROFILES: ${COMPOSE_PROFILES:-}
+      REVIEW_QUEUE: ${REVIEW_QUEUE:-}
+      AWS_SHARED_CREDENTIALS_FILE: /opt/aws-emulator/9297/emulator_credentials
+      AWS_CONFIG_FILE: /opt/aws-emulator/9297/config
+      AWS_EC2_METADATA_DISABLED: "true"
+      AWS_REGION: us-east-1
     volumes:
+      - aws-emulator-data:/opt/aws-emulator:ro
       - ./watch-reviews/storage:/opt/watch_reviews/storage
 
   # =============================================================================

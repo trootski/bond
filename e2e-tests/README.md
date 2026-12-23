@@ -35,9 +35,11 @@ npm run test:metadata:nodejs   # Node.js (port 3004)
 npm run test:metadata:spring   # Spring (port 3008)
 ```
 
-**Process Queue API:**
+**Process Queue:**
+
+These publish a review through the producer in the running `watch-reviews` container, then check that it was enriched and saved. They need the `watch` and `bond-nodejs` profiles, a metadata profile and the matching queue profile.
 ```bash
-npm run test:process-queue:spring-sqs   # Spring + SQS (port 3011, default)
+npm run test:process-queue:spring-sqs   # Spring + SQS (default)
 npm run test:process-queue:kafkajs      # KafkaJS (port 3006)
 npm run test:process-queue:spring-camel # Spring + Camel + Kafka (port 3010)
 ```
@@ -54,7 +56,6 @@ npm run test:all               # Run all tests across all implementations
 # Run all tests in a collection with specific environment
 npx bru run bond-movies-api --env nodejs
 npx bru run movie-metadata-api --env nodejs
-npx bru run process-queue-api --env kafkajs
 
 # Run specific folder
 npx bru run bond-movies-api/put-movie --env nodejs
@@ -84,22 +85,17 @@ e2e-tests/
       1-get-movie-metadata.bru  # Get movie metadata
       2-get-cached-movie.bru    # Verify caching works
       3-get-different-movie.bru # Get another movie
-  process-queue-api/
-    bruno.json              # Collection config
+  process-queue/
+    run.js                       # Publishes a review, then runs the check below
+    bruno.json                   # Collection config
     environments/
-      spring-sqs.bru        # Spring SQS impl (port 3011, default)
-      kafkajs.bru           # KafkaJS impl (port 3006)
-      spring-camel.bru      # Spring Camel impl (port 3010)
-    enqueue-review/
-      1-enqueue-review-update.bru    # Enqueue a review update
-      2-enqueue-another-review.bru   # Enqueue second review
-      3-enqueue-minimal-review.bru   # Enqueue minimal review
-      4-verify-review-processed.bru  # Verify downstream enrichment & persistence
+      nodejs.bru                 # Bond Movies API to check (port 3001)
+    verify-review-processed.bru  # Verify downstream enrichment & persistence
 ```
 
 ## Services Not Covered
 
-**watch-reviews**: This is a file watcher service, not an HTTP API. It monitors markdown files in `storage/reviews/` and automatically POSTs updates to the process-queue-api when files change.
+**watch-reviews**: This is a file watcher service, not an HTTP API. It monitors markdown files in `storage/reviews/` and publishes updates to the active queue when files change. The process queue tests cover its producer but not the file watching.
 
 ## Adding New Tests
 

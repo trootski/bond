@@ -2,8 +2,29 @@
   "app": {
     "base_fs_path": "/opt/watch_reviews",
     "film_meta_path": "storage/film-meta.json",
-    "omdb_key": "78ab6537",
-    "review_updates_api_url": "http://process-queue-kafkajs:3006",
     "storage_path": "storage/reviews/"
+  },
+  "kafka": {
+    "client_id": "WatchReviews",
+    "url": "kafka1:19092"
+  },
+  "queues": {
+    "queue-kafkajs": {
+      "broker": "kafka",
+      "name": "BondMoviesToBeProcessed"
+    },
+    "queue-spring-camel": {
+      "broker": "kafka",
+      "name": "BondMoviesToBeProcessed"
+    },
+    "queue-spring-sqs": {
+      "broker": "sqs",
+      "name": "BondMoviesToBeProcessed"
+    }
+  },
+  "sqs": {
+    "endpoint": "https://aws-emulator:9297",
+    "region": "us-east-1",
+    "trust_all_certificates": true
   }
 }

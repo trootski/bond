@@ -19,7 +19,7 @@ flowchart TB
     subgraph Core["Core Services"]
         BondAPI["Bond Movie API"]
         BondDB[("BondMovies DB")]
-        QueueAPI["Review Updates API"]
+        Worker["Review Updates Worker"]
         Queue[("Queue")]
         MetadataAPI["Metadata API"]
         Cache["In-process cache"]
@@ -36,11 +36,10 @@ flowchart TB
 
     ReviewAuthor --> FS
     FS -->|"fs: read review"| Watch
-    Watch -->|"POST /v1/bond-movie-events<br/>/review-updates/enqueue"| QueueAPI
-
-    QueueAPI <-->|"enqueue / consume"| Queue
-    QueueAPI -->|"GET /api/v1/movies/:title"| MetadataAPI
-    QueueAPI -->|"PUT /v1/bond-movies/:title"| BondAPI
+    Watch -->|"publish"| Queue
+    Queue -->|"consume"| Worker
+    Worker -->|"GET /api/v1/movies/:title"| MetadataAPI
+    Worker -->|"PUT /v1/bond-movies/:title"| BondAPI
 
     MetadataAPI <--> Cache
     MetadataAPI --> OMDB
@@ -79,13 +78,13 @@ Queue API which processes updated Bond movie reviews.
 
  * Node.js (Port: 3006) + kafkajs + Kafka (Shared) (Port: 9092)
  * Java (Port: 3010) + Spring Boot + Camel + Kafka (Shared) (Port: 9092)
- * Java (Port: 3011) + Spring Boot + Spring Cloud AWS SQS via AWS Emulator (Shared) (Port: 9297)
+ * Java (worker only, no port) + Spring Boot + Spring Cloud AWS SQS via AWS Emulator (Shared) (Port: 9297)
 
 ## Watch Reviews
 
-RESTful API for accessing Bond movie reviews with their metadata
+Watches the review files, converts them to HTML and publishes them to the active queue, retrying until each send succeeds. Queue names and brokers are set in `watch-reviews/config/config.json`.
 
- * Node.js + glob-watcher + showdown
+ * Node.js + glob-watcher + showdown + AWS SDK (SQS) + kafkajs (Kafka)
 
 ## UI
 
@@ -113,7 +112,7 @@ Each architectural role exposes a fixed internal Docker seam (network alias + po
 | Metadata API | `http://movie-metadata-api:8080` |
 | Process Queue API | `http://review-updates-api:8080` |
 
-To swap any implementation (or mix languages across roles), change only `COMPOSE_PROFILES` in `.env` — or pass `--profile` on the command line:
+To swap any implementation (or mix languages across roles), change only `COMPOSE_PROFILES`, either in `.env` or on the command line:
 
 ```sh
 # .env
@@ -124,6 +123,8 @@ COMPOSE_PROFILES=bond-nodejs,metadata-nodejs,queue-spring-sqs,ui,watch
 # Example: Spring PostgreSQL Bond API + Node.js Metadata API + kafkajs Queue
 COMPOSE_PROFILES=bond-spring-postgresql,metadata-nodejs,queue-kafkajs,ui,watch docker compose up --remove-orphans
 ```
+
+`watch-reviews` publishes straight to the queue of whichever `queue-*` profile is in `COMPOSE_PROFILES`, so enable exactly one. Docker Compose's `--profile` flag does not update that variable: if you use it to pick a queue, also set `REVIEW_QUEUE` (e.g. `REVIEW_QUEUE=queue-kafkajs`).
 
 Always pass `--remove-orphans` (or run `docker compose --profile '*' down` first) when switching profiles on a running stack so the previous implementation's container does not remain attached to the same role alias.
 
@@ -138,7 +139,7 @@ To add a new implementation in any language (e.g. Go, Rust), configure it to lis
 | | `bond-spring-postgresql` | Spring + PostgreSQL (host port 3003) |
 | Metadata | `metadata-nodejs` | Node.js + lru-cache (host port 3004) |
 | | `metadata-spring` | Spring + Caffeine (host port 3008) |
-| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (host port 3011, default) |
+| Process Queue | `queue-spring-sqs` | Spring + Spring Cloud AWS SQS via AWS Emulator (worker only, default) |
 | | `queue-kafkajs` | Node.js + kafkajs (host port 3006) |
 | | `queue-spring-camel` | Spring + Camel + Kafka (host port 3010) |
 | UI | `ui` | Vanilla JS (host port 3007) |
@@ -185,14 +186,14 @@ Tests are reusable across implementations - the same test suite validates that N
 
 # Environment Variables
 
-`.env` configures `COMPOSE_PROFILES` and `BOND_ENV`. Inter-service URLs are wired directly to the role network aliases in `docker-compose.yml` and do not need to be changed when swapping implementations.
+`.env` configures `COMPOSE_PROFILES` and `BOND_ENV`. Inter-service API URLs are wired directly to the role network aliases in `docker-compose.yml` and do not need to be changed when swapping implementations.
 
 Name | Default | Description
 --- | ---| ---
 BOND_ENV | local | The current operating environment. `local` (default) and `docker` are supported.
 BOND_MOVIES_API_URL | http://bond-movies-api:8080 | Fixed internal Docker seam for whichever Bond Movies API profile is active
 MOVIE_METADATA_API_URL | http://movie-metadata-api:8080 | Fixed internal Docker seam for whichever Metadata API profile is active
-REVIEW_UPDATES_API_URL | http://review-updates-api:8080 | Fixed internal Docker seam for whichever Process Queue API profile is active
+REVIEW_QUEUE | taken from `COMPOSE_PROFILES` | The queue profile `watch-reviews` publishes to, e.g. `queue-spring-sqs`
 
 # Kafka
 

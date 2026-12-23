@@ -1,7 +1,7 @@
 meta {
   name: Verify Review Processed Downstream
   type: http
-  seq: 4
+  seq: 1
 }
 
 get {
@@ -12,7 +12,7 @@ get {
 
 script:pre-request {
   const axios = require('axios');
-  const marker = bru.getVar("reviewMarker");
+  const marker = bru.getEnvVar("reviewMarker");
   const bondMoviesApiUrl = bru.getEnvVar("bondMoviesApiUrl");
   const url = `${bondMoviesApiUrl}/v1/bond-movies/Skyfall`;
 
@@ -43,8 +43,8 @@ tests {
     expect(res.status).to.equal(200);
   });
 
-  test("should persist the enqueued review update", function() {
-    const marker = bru.getVar("reviewMarker");
+  test("should persist the published review update", function() {
+    const marker = bru.getEnvVar("reviewMarker");
     expect(res.body.title).to.equal("Skyfall");
     expect(res.body.catalog_order).to.equal(23);
     expect(res.body.review).to.include(marker);

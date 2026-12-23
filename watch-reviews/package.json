@@ -12,7 +12,10 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@aws-sdk/client-sqs": "^3.1196.0",
+    "@aws-sdk/credential-providers": "^3.1196.0",
     "glob-watcher": "^6.0.0",
+    "kafkajs": "^2.2.4",
     "nconf": "^0.12.1",
     "pino": "^9.6.0",
     "showdown": "^2.1.0"

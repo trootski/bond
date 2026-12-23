@@ -14,7 +14,7 @@
     <groupId>org.troot</groupId>
     <artifactId>process-queue-spring-sqs</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <description>Process Queue API using Spring Boot and Spring Cloud AWS SQS</description>
+    <description>Process Queue worker using Spring Boot and Spring Cloud AWS SQS</description>
 
     <properties>
         <spring-cloud-aws.version>3.3.0</spring-cloud-aws.version>
@@ -38,11 +38,6 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
 
         <dependency>
